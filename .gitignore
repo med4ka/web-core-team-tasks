@@ -1,0 +1,32 @@
+# Install and build output
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Reverse-engineered source of the reference site and probe screenshots.
+# Never publish: they contain the original site's HTML, CSS and minified JS.
+_reference/
+_shots/
+
+# Working notes, not part of the project
+plan.md
+progress.md
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# OS / editor / tooling
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.opencode/
+.gemini/
+.agent/
+.agents/

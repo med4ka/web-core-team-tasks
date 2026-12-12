@@ -1,0 +1,2875 @@
+﻿/* ==========================================================================
+   Sections
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Word reveal â€” per kata: opacity + blur ditulis JS (lihat lib/reveal.tsx),
+   rumus sama dengan acuan: 0.99vh - 4*wordInLine â†’ 0.75vh - wordInLine.
+   -------------------------------------------------------------------------- */
+
+.scroll-reveal-word {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(7px);
+}
+
+.scroll-reveal-boxed-word {
+  display: inline-block;
+  background: var(--yellow);
+  padding: 0.04em 0.11em 0.08em;
+  line-height: 0.9;
+  animation: 1s step-end infinite statement-tag-cut;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal-boxed-word {
+    clip-path: polygon(0% 3%, 99% 1%, 100% 97%, 1% 99%);
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Page shell
+   -------------------------------------------------------------------------- */
+
+.page-shell {
+  position: relative;
+  font-size: var(--size-font);
+  background: transparent;
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+.page-main {
+  position: relative;
+  display: block;
+  padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Preloader
+   -------------------------------------------------------------------------- */
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--canvas);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.preloader__cloud {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 38%,
+    #fff 0%,
+    color-mix(in srgb, var(--sky-blue) 26%, #fff) 46%,
+    transparent 72%
+  );
+  filter: blur(24px);
+  opacity: 0;
+  animation: preloader-cloud-in 900ms var(--ease-brand) forwards;
+}
+
+.preloader__cloud--a {
+  width: 46vw;
+  height: 30vw;
+  left: 8%;
+  top: 22%;
+  animation-delay: 80ms;
+}
+
+.preloader__cloud--b {
+  width: 60vw;
+  height: 34vw;
+  right: -6%;
+  top: 46%;
+  animation-delay: 160ms;
+}
+
+.preloader__cloud--c {
+  width: 40vw;
+  height: 26vw;
+  left: 30%;
+  bottom: 8%;
+  animation-delay: 120ms;
+}
+
+@keyframes preloader-cloud-in {
+  from {
+    opacity: 0;
+    transform: translateY(2vw) scale(0.94);
+  }
+  to {
+    opacity: 0.9;
+    transform: none;
+  }
+}
+
+:root.is-revealed .preloader {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 700ms var(--ease-brand),
+    visibility 0s linear 700ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.is-revealed .preloader {
+    transition:
+      opacity 300ms linear,
+      visibility 0s linear 300ms;
+  }
+
+  .preloader__cloud {
+    animation: none;
+    opacity: 0.9;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Flight canvas + HUD
+   -------------------------------------------------------------------------- */
+
+.flight-canvas {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 100svh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.flight-canvas--background {
+  background:
+    linear-gradient(180deg, var(--sky-blue), transparent 76%),
+    var(--light-yellow);
+}
+
+.flight-canvas--foreground {
+  z-index: 4;
+}
+
+.altitude-hud {
+  position: fixed;
+  left: var(--space-h-sm);
+  top: 50%;
+  z-index: 10;
+  color: color-mix(
+    in srgb,
+    var(--neutral-100) calc(var(--ground-cover, 0) * 100%),
+    var(--ink)
+  );
+  text-shadow: 0 0 0.6em rgb(35 36 36 / calc(var(--ground-cover, 0) * 45%));
+  display: flex;
+  align-items: center;
+  gap: 0.875em;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.altitude-hud__track {
+  position: relative;
+  width: 1px;
+  height: 5em;
+  opacity: var(--elevation-track-load, 0);
+  background: color-mix(
+    in srgb,
+    #faf5ee calc(var(--ground-cover, 0) * 100%),
+    color-mix(in srgb, var(--ink) 24%, transparent)
+  );
+  overflow: hidden;
+  transform: scaleY(var(--elevation-track-load, 0));
+  transform-origin: bottom;
+}
+
+.altitude-hud__track > span {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform: scaleY(var(--altitude-remaining, 1));
+  transform-origin: bottom;
+}
+
+.altitude-hud__readout {
+  display: block;
+}
+
+.altitude-hud__label {
+  margin-bottom: 0.7em;
+  font-size: 0.625em;
+  letter-spacing: 0.02em;
+  line-height: 0.9;
+  display: block;
+  /* Ikut membalik seperti nilai HUD: di atas gunung gelap label harus terang,
+     di atas kertas harus ink pudar. */
+  color: color-mix(
+    in srgb,
+    var(--neutral-100) calc(var(--ground-cover, 0) * 100%),
+    var(--ink-muted)
+  );
+  opacity: var(--elevation-label-opacity, 0);
+}
+
+.altitude-hud__value {
+  min-width: 7.5em;
+  font-family: var(--font-label);
+  font-size: 0.75em;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+  opacity: var(--elevation-value-opacity, 0);
+  filter: blur(var(--elevation-value-blur, 7px));
+  will-change: opacity, filter;
+  display: block;
+}
+
+.altitude-hud[data-locked="true"] .altitude-hud__value {
+  animation: elevation-lock 420ms var(--ease-brand) both;
+}
+
+@keyframes elevation-lock {
+  50% {
+    letter-spacing: 0.075em;
+    text-shadow: 0 0 0.7em rgb(35 36 36 / 32%);
+  }
+}
+
+.scroll-cue {
+  position: absolute;
+  right: var(--space-h-sm);
+  bottom: var(--space-h-sm);
+  z-index: 4;
+  margin: 0;
+  pointer-events: none;
+  user-select: none;
+  color: var(--ink);
+  opacity: calc(
+    clamp(0, calc(var(--masthead-scroll-load, 0) / 0.3), 1) *
+      (1 - var(--masthead-scroll-exit, 0))
+  );
+}
+
+.scroll-cue__word {
+  display: inline-flex;
+  overflow: hidden;
+  font-family: var(--font-label);
+  font-size: min(var(--type-label-sm), 11px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.scroll-cue__letter {
+  --cue-in: clamp(
+    0,
+    calc((var(--masthead-scroll-load, 0) - var(--i) * 0.1) / 0.36),
+    1
+  );
+  display: inline-block;
+  transform: translateY(calc((var(--cue-in) - 1) * 1.15em));
+}
+
+:root.is-revealed .scroll-cue__glyph {
+  display: inline-block;
+  animation: scroll-cue-roll 4.8s var(--ease-brand) calc(1.7s + var(--i) * 70ms)
+    infinite;
+}
+
+@keyframes scroll-cue-roll {
+  0%,
+  62% {
+    transform: translateY(0);
+  }
+  74% {
+    animation-timing-function: step-end;
+    transform: translateY(135%);
+  }
+  74.5% {
+    transform: translateY(-135%);
+  }
+  88%,
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Masthead
+   -------------------------------------------------------------------------- */
+
+.masthead {
+  position: relative;
+  z-index: 5;
+  min-height: 165svh;
+  overflow: clip;
+}
+
+.masthead__frame {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  isolation: isolate;
+}
+
+.masthead__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 4;
+  padding-top: var(--space-h-sm);
+}
+
+.masthead__brand {
+  display: block;
+  flex: none;
+  width: auto;
+  position: relative;
+  z-index: 4;
+  color: var(--ink);
+  text-decoration: none;
+  opacity: var(--masthead-logo-opacity, 0);
+  filter: blur(var(--masthead-logo-blur, 8px));
+  transform: scale(var(--masthead-logo-scale, 0.96));
+  transform-origin: 50%;
+  will-change: opacity, filter, transform;
+}
+
+/* Monogram N, bukan dua segitiga. Saat disentuh/dekat, monogram berubah
+   oranye dan sedikit blur — satu-satunya elemen merek di masthead, jadi
+   interaksinya harus terasa. */
+.masthead__mark {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 2.4rem;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: inherit;
+  transition:
+    color 260ms var(--ease-brand),
+    filter 260ms var(--ease-brand);
+}
+
+.masthead__brand:hover .masthead__mark,
+.masthead__brand:focus-visible .masthead__mark {
+  color: var(--orange);
+  filter: blur(1.2px);
+}
+
+.masthead__content {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  min-height: 0;
+  padding-block: var(--gap-md);
+}
+
+.masthead__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 4;
+  padding-bottom: var(--space-h-sm);
+}
+
+/* Judul: satu teks solid, tanpa masker/salinan/blend. Ia sudah berada di atas
+   semua awan karena `.masthead` (z5) > `.flight-canvas--foreground` (z4). */
+.masthead__title {
+  position: relative;
+  inset-block-start: -0.22em;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(3.4rem, 17vw, 15.5rem);
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  font-variation-settings: "SOFT" 0, "WONK" 1;
+  pointer-events: none;
+}
+
+.masthead__title-line {
+  display: block;
+  overflow: hidden;
+}
+
+.masthead__title-line > span {
+  display: block;
+  transform: translateY(110%);
+}
+
+.masthead__title-line:nth-child(2) > span {
+  color: var(--ink);
+}
+
+:root.is-revealed .masthead__title-line > span {
+  animation: title-rise 1000ms var(--ease-brand) forwards;
+}
+
+@keyframes title-rise {
+  to {
+    transform: translateY(0);
+  }
+}
+.masthead__dek {
+  position: absolute;
+  top: calc(72% + 48px);
+  left: 50%;
+  width: min(33em, calc(100% - var(--space-h-md) * 2));
+  max-width: 33em;
+  margin: 0;
+  font-size: 1.5em;
+  line-height: 1.35;
+  color: var(--ink);
+  text-wrap: balance;
+  opacity: var(--masthead-dek-opacity, 0);
+  filter: blur(var(--masthead-dek-blur, 10px));
+  transform: translate(-50%, var(--masthead-dek-y, 1.1em));
+  will-change: opacity, filter, transform;
+}
+
+.masthead__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65em;
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: min(0.75em, 12px);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+  line-height: 0.9;
+  color: var(--ink);
+  opacity: var(--masthead-meta-opacity, 0);
+  filter: blur(var(--masthead-meta-blur, 9px));
+  transform: translateY(var(--masthead-meta-y, 0.8em));
+  will-change: opacity, filter, transform;
+}
+
+.masthead__approach {
+  height: 65svh;
+}
+
+/* --------------------------------------------------------------------------
+   Intro
+   -------------------------------------------------------------------------- */
+
+.article-intro {
+  position: relative;
+  z-index: 6;
+  max-width: calc(var(--container-text) + var(--space-h-md) * 2);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 8svh, 6rem) var(--space-h-md) clamp(3rem, 7svh, 5.5rem);
+  display: block;
+}
+
+.article-intro__lead {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(1.85rem, 3vw, 2.85rem);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.article-intro__body {
+  display: grid;
+  gap: 1.45em;
+  margin-top: 1.45em;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  line-height: 1.48;
+}
+
+.article-intro__body p {
+  margin: 0;
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Statement (sticky)
+   -------------------------------------------------------------------------- */
+
+.statement {
+  position: relative;
+  z-index: 6;
+  height: 180svh;
+}
+
+.statement__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--space-h-md);
+}
+
+.statement__inner {
+  width: min(100%, 74rem);
+  display: grid;
+  gap: var(--gap-lg);
+}
+
+.statement__heading {
+  display: grid;
+  gap: 0.06em;
+}
+
+.statement__line {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 9.6vw, 9rem);
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.statement__line--2 {
+  justify-self: end;
+  text-align: right;
+  color: var(--accent);
+  /* Ekstrusi tipis: 8 lapis bayangan oranye gelap + satu lapis ink. */
+  text-shadow:
+    0.012em 0.013em 0 #b23c26,
+    0.024em 0.026em 0 #a93a25,
+    0.036em 0.039em 0 #a03724,
+    0.048em 0.052em 0 #983523,
+    0.06em 0.065em 0 #903322,
+    0.072em 0.078em 0 #883121,
+    0.084em 0.091em 0 #802f20,
+    0.096em 0.104em 0 #782d1f,
+    0.104em 0.112em 0 color-mix(in srgb, var(--ink) 55%, var(--accent));
+}
+
+.statement__tags {
+  display: contents;
+}
+
+.statement__tag {
+  position: absolute;
+  z-index: 7;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: 1.05em 1.5em 0.95em;
+  font-family: var(--font-label);
+  font-weight: 500;
+  font-size: var(--type-label-base);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 0.9;
+  opacity: var(--tag-in, 0);
+  transform: rotate(var(--tag-tilt, 0deg))
+    translateY(calc((1 - var(--tag-in, 0)) * 0.85em));
+  animation: 1s step-end infinite statement-tag-cut;
+}
+
+.statement__tag .type-label {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.statement__tag--cost {
+  top: clamp(2.5rem, 9svh, 6rem);
+  left: var(--space-h-md);
+  color: var(--neutral-100);
+  background: var(--purple);
+  --tag-tilt: -2.5deg;
+  --tag-in: var(--statement-tag-a, 0);
+}
+
+.statement__tag--effort {
+  right: var(--space-h-md);
+  bottom: clamp(2.5rem, 9svh, 6rem);
+  color: var(--ink);
+  background: var(--yellow);
+  --tag-tilt: 2.5deg;
+  --tag-in: var(--statement-tag-b, 0);
+}
+
+/* --------------------------------------------------------------------------
+   Generic article block
+   -------------------------------------------------------------------------- */
+
+.article-block {
+  position: relative;
+  z-index: 6;
+  max-width: calc(var(--container-text) + var(--space-h-md) * 2);
+  margin: 0 auto;
+  /* --block-trim: Indonesian copy wraps longer than the ref's English, so every
+     block's bottom is pulled up to keep total scroll height at 20488 Â± 30. */
+  --block-trim: 22px;
+  padding: clamp(5rem, 14svh, 9rem) var(--space-h-md)
+    calc(clamp(6rem, 18svh, 12rem) - var(--block-trim));
+  display: block;
+  font-size: clamp(1.05rem, 1.35vw, 1.3rem);
+  line-height: 1.48;
+}
+
+.article-block--wide {
+  max-width: var(--container-md);
+}
+
+.article-block--probability-lead {
+  padding-bottom: calc(clamp(2.75rem, 7svh, 5rem) - var(--block-trim));
+}
+
+.article-block--continued {
+  padding-top: clamp(3.5rem, 9svh, 6rem);
+}
+
+.article-block--after-probability {
+  padding-top: clamp(2.75rem, 7svh, 5rem);
+}
+
+.article-block--before-design-flight {
+  padding-bottom: calc(clamp(2rem, 5svh, 4rem) - var(--block-trim));
+}
+
+.article-block--after-design-flight {
+  padding-top: clamp(2.25rem, 5svh, 4rem);
+}
+
+.article-block--before-prompt-split {
+  padding-bottom: clamp(3rem, 8svh, 6rem);
+}
+
+.article-block--after-prompt-split {
+  padding-top: clamp(3.5rem, 9svh, 6rem);
+  padding-bottom: calc(clamp(4rem, 10svh, 7rem) - var(--block-trim));
+}
+
+.article-block--maya {
+  padding-top: clamp(3rem, 7svh, 5rem);
+  padding-bottom: calc(clamp(1.5rem, 3.5svh, 2.75rem) - var(--block-trim));
+}
+
+.article-block--after-maya-spectrum {
+  padding-top: clamp(2.5rem, 6svh, 4rem);
+  padding-bottom: calc(clamp(7rem, 18svh, 12rem) - var(--block-trim));
+}
+
+.design-flight {
+  height: 62svh;
+}
+
+.article-block__label {
+  display: inline-block;
+  color: var(--neutral-100);
+  background: var(--purple);
+  font-family: var(--font-label);
+  font-size: min(var(--type-label-sm), 12px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.9em 1.15em 0.82em;
+  margin: 0 0 clamp(2rem, 4.5svh, 3rem);
+  font-weight: 500;
+  line-height: 0.9;
+}
+
+.article-block__heading {
+  margin: 0 0 0.8em;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(1.85rem, 3vw, 2.85rem);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.article-block__standfirst {
+  margin: 0 0 1.4em;
+  font-size: 1.08em;
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--ink);
+}
+
+.article-block__heading--section-break {
+  margin-top: clamp(4.5rem, 10svh, 7rem);
+}
+
+.article-block__heading--major {
+  margin-top: clamp(3rem, 7svh, 5rem);
+  font-size: clamp(2.35rem, 4.5vw, 4rem);
+  line-height: 0.98;
+}
+
+.article-block__aside {
+  margin: 0 0 clamp(2.5rem, 6svh, 4rem);
+  color: var(--ink-muted);
+  font-family: var(--font-heading);
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  font-style: italic;
+  line-height: 1.25;
+}
+
+.article-block--after-maya-spectrum .article-block__body {
+  gap: 0;
+}
+
+.article-block--after-maya-spectrum .article-block__body p + p {
+  margin-top: 1.45em;
+}
+
+.article-block__body {
+  display: grid;
+  gap: 1.45em;
+}
+
+.article-block__body p,
+.article-block__closing {
+  margin: 0;
+  color: var(--ink);
+}
+
+.article-block__closing {
+  margin-top: 1.6em;
+  font-family: var(--font-heading);
+  font-size: 1.35em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+/* assertions */
+
+.assertions {
+  list-style: none;
+  margin: 2.25em 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3em;
+}
+
+.assertion {
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+.assertion__no {
+  color: var(--accent);
+}
+
+.assertion__text {
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   Finale (sticky, high altitude)
+   -------------------------------------------------------------------------- */
+
+.finale {
+  position: relative;
+  z-index: 6;
+  height: 175svh;
+}
+
+.finale__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--space-h-md);
+  text-align: center;
+}
+
+.finale__inner {
+  width: min(100%, 74rem);
+  display: grid;
+  gap: var(--gap-sm);
+  justify-items: center;
+}
+
+.finale__label {
+  color: var(--accent);
+}
+
+.finale__heading {
+  margin: 0;
+  max-width: 18em;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+/* --------------------------------------------------------------------------
+   Imagination chart
+   -------------------------------------------------------------------------- */
+
+.imagination-chart {
+  position: relative;
+  z-index: 6;
+  width: min(58rem, calc(100vw - var(--space-h-md) * 2));
+  margin: clamp(2.5rem, 7svh, 4.5rem) 0;
+  margin-left: 50%;
+  translate: -50%;
+}
+
+.imagination-chart__plot {
+  position: relative;
+  aspect-ratio: 1000 / 620;
+  container-type: inline-size;
+  background: color-mix(in srgb, var(--neutral-100) 82%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent);
+  opacity: var(--chart-ui, 0);
+  transition: opacity 0.2s linear;
+}
+
+.imagination-chart__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.imagination-chart__grid line {
+  stroke: color-mix(in srgb, var(--ink) 14%, transparent);
+  stroke-width: 1px;
+}
+
+.imagination-chart__axis line {
+  stroke: color-mix(in srgb, var(--ink) 42%, transparent);
+  stroke-width: 1.5px;
+}
+
+.imagination-chart__ticks text,
+.imagination-chart__axis-title text {
+  fill: var(--ink-muted);
+  font-family: var(--font-label);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagination-chart__axis-title text {
+  opacity: 0.72;
+  font-size: 11px;
+}
+
+.imagination-chart__title-x {
+  transform: translate(var(--plot-mid-x), calc(var(--view-h) - var(--title-x-inset, 20px)));
+}
+
+.imagination-chart__title-y {
+  transform: translate(var(--title-y-inset, 29px), var(--plot-mid-y)) rotate(-90deg);
+}
+
+.imagination-chart__line {
+  fill: none;
+  stroke: var(--line-accent);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--line-draw, 0));
+}
+
+.imagination-chart__heads {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.imagination-chart__head {
+  --head-slot: clamp(2.6rem, 7cqi, 4rem);
+  position: absolute;
+  display: block;
+  width: calc(var(--head-slot) * min(var(--head-aspect, 1), 1));
+  height: calc(var(--head-slot) / max(var(--head-aspect, 1), 1));
+  opacity: var(--head-in, 0);
+  transform: translate(-50%, -50%) scale(calc(0.55 + var(--head-in, 0) * 0.45));
+}
+
+.imagination-chart__head-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: chart-head-cut 0.48s step-end infinite;
+}
+
+@keyframes chart-head-cut {
+  0% {
+    filter: saturate(0.82) contrast(1.08) drop-shadow(2px 0 0 var(--head-accent))
+      drop-shadow(-2px 0 0 var(--head-accent)) drop-shadow(0 2px 0 var(--head-accent))
+      drop-shadow(0 -2px 0 var(--head-accent));
+  }
+  33% {
+    filter: saturate(0.82) contrast(1.08) drop-shadow(3px 0 0 var(--head-accent))
+      drop-shadow(-2px 0 0 var(--head-accent)) drop-shadow(0 2px 0 var(--head-accent))
+      drop-shadow(0 -3px 0 var(--head-accent));
+  }
+  66% {
+    filter: saturate(0.82) contrast(1.08) drop-shadow(2px 0 0 var(--head-accent))
+      drop-shadow(-3px 0 0 var(--head-accent)) drop-shadow(0 3px 0 var(--head-accent))
+      drop-shadow(0 -2px 0 var(--head-accent));
+  }
+}
+
+.imagination-chart__head-halftone {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  opacity: 0.2;
+  background-image: radial-gradient(circle, var(--ink) 0 0.75px, transparent 0.95px);
+  background-size: 5px 5px;
+  -webkit-mask-image: var(--head-mask);
+  mask-image: var(--head-mask);
+  -webkit-mask-position: 50%;
+  mask-position: 50%;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  mix-blend-mode: multiply;
+}
+
+.imagination-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em 1.6em;
+  margin: 1.4em 0 0;
+  padding: 0;
+  list-style: none;
+  opacity: var(--chart-ui, 0);
+  transition: opacity 0.2s linear;
+}
+
+.imagination-chart__legend-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  padding: 0.55em 1em;
+  color: var(--legend-ink, var(--ink));
+  font-family: var(--font-label);
+  font-size: min(var(--type-label-sm), 13px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.imagination-chart__legend-box {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--line-accent);
+  animation: maya-spectrum-border-jitter 0.48s steps(1, end) var(--legend-offset, 0s) infinite;
+}
+
+.imagination-chart__legend-label {
+  position: relative;
+  z-index: 1;
+}
+
+.imagination-chart__caption {
+  max-width: 34em;
+  margin: 0.9em auto 0;
+  color: var(--ink-muted);
+  font-family: var(--font-body);
+  font-size: 0.82em;
+  line-height: 1.45;
+  text-align: center;
+  opacity: var(--chart-ui, 0);
+  transition: opacity 0.2s linear;
+}
+
+@keyframes maya-spectrum-border-jitter {
+  0% {
+    clip-path: polygon(2% 7%, 92% 0%, 100% 14%, 96% 94%, 12% 100%, 0% 82%);
+  }
+  33% {
+    clip-path: polygon(7% 1%, 98% 5%, 100% 88%, 91% 100%, 1% 95%, 0% 16%);
+  }
+  66% {
+    clip-path: polygon(1% 12%, 88% 0%, 100% 8%, 98% 98%, 9% 100%, 0% 89%);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Probability
+   -------------------------------------------------------------------------- */
+
+.probability {
+  position: relative;
+  z-index: 6;
+  height: 130svh;
+}
+
+.probability__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding-inline: var(--space-h-md);
+}
+
+.probability__inner {
+  position: relative;
+  width: min(100%, 82rem);
+  height: min(78svh, 52rem);
+  font-family: var(--font-heading);
+}
+
+.probability__heading {
+  position: absolute;
+  inset: 34% 0 auto;
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(2.1rem, 5.4vw, 5.2rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.probability__accent {
+  color: var(--accent);
+  transition: color 0.26s var(--ease-brand);
+}
+
+.probability__candidates {
+  position: absolute;
+  top: calc(50% + var(--app-vh) * 6);
+  left: 4%;
+  width: 92%;
+  height: clamp(3.25rem, 7svh, 4.75rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  pointer-events: auto;
+  grid-template-columns:
+    var(--probability-col-0, 45fr) var(--probability-col-1, 31fr)
+    var(--probability-col-2, 17fr) var(--probability-col-3, 7fr);
+  transform: translateY(-50%);
+}
+
+.probability__candidate {
+  --candidate-in: 0;
+  --candidate-ink: var(--ink);
+  --candidate-hover-scale: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  color: var(--candidate-ink);
+  font-family: var(--font-label);
+  font-size: clamp(0.56rem, 0.72vw, 0.72rem);
+  font-weight: 500;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.05;
+  cursor: default;
+}
+
+.probability__candidate[data-probability-index="0"] {
+  --candidate-in: var(--probability-label-0, 0);
+  --candidate-fill: var(--probability-fill-0, 0);
+  --candidate-value-in: var(--probability-value-in-0, 0);
+}
+
+.probability__candidate[data-probability-index="1"] {
+  --candidate-in: var(--probability-label-1, 0);
+  --candidate-fill: var(--probability-fill-1, 0);
+  --candidate-value-in: var(--probability-value-in-1, 0);
+  --candidate-ink: var(--canvas);
+}
+
+.probability__candidate[data-probability-index="2"] {
+  --candidate-in: var(--probability-label-2, 0);
+  --candidate-fill: var(--probability-fill-2, 0);
+  --candidate-value-in: var(--probability-value-in-2, 0);
+}
+
+.probability__candidate[data-probability-index="3"] {
+  --candidate-in: var(--probability-label-3, 0);
+  --candidate-fill: var(--probability-fill-3, 0);
+  --candidate-value-in: var(--probability-value-in-3, 0);
+}
+
+.probability__candidate:is(:hover, :focus-visible) {
+  --candidate-hover-scale: 1.045;
+  --candidate-grow: 1.11;
+}
+
+.probability__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--candidate-seg, var(--seg));
+  transform: scale(var(--candidate-fill, 0), var(--candidate-grow, 1));
+  transform-origin: left bottom;
+  transition: background-color 0.3s var(--ease-brand);
+}
+
+/* Pembatas segmen: acuan pakai mesh `A × 1.28E` di tepi isi tiap segmen. */
+.probability__candidate::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--candidate-fill, 0) * 100%);
+  width: 1.5px;
+  height: 128%;
+  translate: -50% -50%;
+  background: var(--ink);
+  opacity: var(--candidate-value-in, 0);
+  pointer-events: none;
+}
+
+/* Segmen aktif: acuan `a = 1 + .11*d - g*(1-d)*.05`, warna lerp ke #C9CFD4. */
+.probability[data-probability-active] .probability__candidate:not([data-probability-on]) {
+  --candidate-grow: 0.95;
+  --candidate-seg: color-mix(in srgb, var(--seg) 58%, #c9cfd4);
+}
+
+.probability__candidate-word {
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+  opacity: var(--candidate-in);
+  filter: blur(calc((1 - var(--candidate-in)) * 6px));
+  transform: translateY(calc((1 - var(--candidate-in)) * 0.65rem))
+    scale(var(--candidate-hover-scale));
+  transition:
+    transform 0.26s var(--ease-brand),
+    letter-spacing 0.26s var(--ease-brand);
+  will-change: opacity, filter, transform;
+}
+
+.probability__candidate-value {
+  position: absolute;
+  left: calc(var(--candidate-fill, 0) * 100%);
+  bottom: -2.2em;
+  z-index: 1;
+  color: var(--ink);
+  opacity: var(--candidate-value-in, 0);
+  white-space: nowrap;
+  font-size: 0.86em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transform: translate(calc(-100% - 0.45em));
+  will-change: left, opacity;
+}
+
+.probability__takeaway {
+  position: absolute;
+  bottom: 2%;
+  left: 4%;
+  right: 4%;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: clamp(0.62rem, 0.78vw, 0.78rem);
+  font-weight: 500;
+  letter-spacing: 0.055em;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: var(--probability-takeaway-in, 0);
+  filter: blur(calc((1 - var(--probability-takeaway-in, 0)) * 7px));
+  transform: translateY(calc((1 - var(--probability-takeaway-in, 0)) * 0.8rem));
+  will-change: opacity, filter, transform;
+}
+
+@media screen and (max-width: 899px) {
+  .probability__candidate {
+    font-size: clamp(0.4rem, 1vw, 0.62rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .probability__candidate-word,
+  .probability__candidate-value,
+  .probability__takeaway,
+  .probability__accent {
+    transition: none;
+    filter: none;
+    transform: none;
+  }
+
+  .probability__candidate-word {
+    transform: scale(1);
+  }
+
+  .probability__candidate-value {
+    transform: translate(calc(-100% - 0.45em));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Prompt split
+   -------------------------------------------------------------------------- */
+
+.prompt-split {
+  position: relative;
+  z-index: 6;
+  padding: clamp(2.5rem, 7svh, 5rem) var(--space-h-md) clamp(5rem, 14svh, 10rem);
+}
+
+.prompt-split__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: 112rem;
+  margin-inline: auto;
+}
+
+.prompt-split__grid::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: currentColor;
+  pointer-events: none;
+}
+
+.prompt-split__column {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto clamp(20rem, 52svh, 35rem) clamp(20rem, 44svh, 32rem);
+  padding-inline: clamp(1rem, 3vw, 4rem);
+  position: relative;
+}
+
+.prompt-split__label {
+  font-family: var(--font-label);
+  font-size: 0.875em;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 0.9;
+  text-transform: uppercase;
+  white-space: nowrap;
+  place-self: start center;
+  padding: 1.05em 1.5em 0.95em;
+  rotate: -1.5deg;
+  animation: 1s step-end infinite statement-tag-cut;
+}
+
+.prompt-split__label--one {
+  color: var(--neutral-100);
+  background: var(--purple);
+}
+
+.prompt-split__label--two {
+  color: var(--ink);
+  background: var(--yellow);
+  rotate: 1.5deg;
+}
+
+/* Teks sumber untuk aksara acuan (di klon dipakai sebagai teks tersembunyi,
+   headline sesungguhnya dirender DOM di bawah). */
+.prompt-split__font-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-weight: 400;
+}
+
+.prompt-split__headline-anchor {
+  pointer-events: none;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+}
+
+.prompt-split__prompt {
+  margin: 0;
+  max-width: 14em;
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--font-heading);
+  font-size: clamp(1.9rem, 3.4vw, 3.1rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.prompt-split__paper-stage {
+  min-width: 0;
+  position: relative;
+}
+
+.prompt-split__image-slot {
+  appearance: none;
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: 0 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.prompt-split__tool-target {
+  appearance: none;
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: 0 0;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.prompt-split__tool-target:active {
+  cursor: grabbing;
+}
+
+.prompt-split__tool-target--pen {
+  width: 51%;
+  height: 40%;
+  top: 38%;
+  left: -7%;
+  rotate: -8deg;
+}
+
+.prompt-split__tool-target--scissors {
+  width: 37%;
+  height: 41%;
+  top: 39%;
+  right: -2%;
+}
+
+/* --------------------------------------------------------------------------
+   Loewy / MAYA sticky
+   -------------------------------------------------------------------------- */
+
+.loewy-maya {
+  position: relative;
+  z-index: 8;
+  padding: 0 var(--space-h-md) clamp(3.5rem, 8svh, 6rem);
+}
+
+.loewy-maya__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  width: min(100%, 76rem);
+  min-height: clamp(34rem, 66svh, 46rem);
+  margin-inline: auto;
+  position: relative;
+}
+
+.loewy-maya__copy {
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  padding: clamp(2rem, 5vw, 4.5rem) clamp(1rem, 3vw, 3rem);
+  position: relative;
+}
+
+.loewy-maya__label {
+  color: var(--neutral-100);
+  background: var(--purple);
+  font-family: var(--font-label);
+  font-size: min(var(--type-label-base), 13px);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 clamp(1rem, 2vw, 1.5rem);
+  padding: 0.9em 1.25em 0.8em;
+  font-weight: 500;
+  line-height: 1;
+  rotate: -1.5deg;
+  animation: 1s step-end infinite statement-tag-cut;
+}
+
+.loewy-maya__heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(2.8rem, 4.15vw, 4.65rem);
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+}
+
+.loewy-maya__heading span {
+  display: block;
+  white-space: nowrap;
+}
+
+.loewy-maya__heading em {
+  color: var(--purple);
+  font-style: normal;
+}
+
+.loewy-maya__dek {
+  max-width: 30ch;
+  margin: clamp(1rem, 2vw, 1.5rem) 0 0;
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.loewy-maya__portrait {
+  position: relative;
+  min-width: 0;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.loewy-maya__card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  opacity: 0;
+  will-change: left, top, transform, opacity;
+  filter: drop-shadow(0 0.6em 1.4em color-mix(in srgb, var(--ink) 16%, transparent));
+}
+
+.loewy-maya__card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.loewy-maya__card-halftone {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ink) 44%, transparent) 1px,
+    transparent 1.15px
+  );
+  background-size: 5px 5px;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Bust tidak lagi memakai bayangan jatuh: drop-shadow kartu melebar ~22px
+   melewati tepi siluet dan terbaca sebagai latar di belakang potret.
+   Pengganti outline adalah ring kuning seragam di `img` (lihat di bawah),
+   dan itu satu-satunya filter/drop-shadow di rantai ini. */
+.loewy-maya__card--bust {
+  filter: none;
+}
+
+/* Dulu di sini ada halo ::before: var(--yellow) dengan mask alpha ortu.png
+   lalu scale(1.04). Karena diskalakan dari titik tengah, tebalnya tidak
+   seragam (1-7px tergantung arah). Halo itu dihapus; outline sekarang
+   memakai drop-shadow offset 3px di 4 arah pada `img`, jadi tebalnya sama
+   di semua sisi. */
+
+/* Grain titik ink: bagian dari tekstur screenprint. Mask-nya harus ikut
+   alpha bust, kalau tidak butir menggantung di area transparan. Skala 1
+   supaya mask-nya persis menutupi siluet seperti `img`. */
+.loewy-maya__card--bust::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ink) 30%, transparent) 0.9px,
+    transparent 1.1px
+  );
+  background-size: 4px 4px;
+  -webkit-mask: url("/ortu.png") center / 100% 100% no-repeat;
+  mask: url("/ortu.png") center / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.5;
+}
+
+/* Siluet final ada di `img` (alpha PNG). Outline kuning seragam 3px:
+   4 drop-shadow offset berlawanan arah, blur 0. Ini filter terakhir di
+   rantai, dan tidak ada drop-shadow lain di kartu/leluhurnya.
+   sepia/saturate dibuang (tint); grayscale + contrast + brightness tetap. */
+.loewy-maya__card--bust img {
+  filter:
+    grayscale(1) contrast(1.16) brightness(1.02)
+    drop-shadow(3px 0 0 var(--yellow))
+    drop-shadow(-3px 0 0 var(--yellow))
+    drop-shadow(0 3px 0 var(--yellow))
+    drop-shadow(0 -3px 0 var(--yellow));
+}
+
+/* Halftone bust: kisi titik tetap, tapi mask alpha ortu.png dipulihkan
+   (sebelumnya dimatikan dengan `mask-image: none !important`, jadi titik
+   melukis seluruh persegi kartu). Ukuran mask = ukuran kotak gambar. */
+.loewy-maya__card--bust .loewy-maya__card-halftone {
+  -webkit-mask-image: url("/ortu.png");
+  mask-image: url("/ortu.png");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  opacity: 0.42;
+  background-size: 4px 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Spectrum
+   -------------------------------------------------------------------------- */
+
+.maya-spectrum {
+  position: relative;
+  z-index: 20;
+  isolation: isolate;
+  padding: clamp(3.75rem, 8svh, 5.5rem) var(--space-h-md) clamp(6rem, 15svh, 11rem);
+  color: var(--ink);
+}
+
+.maya-spectrum__heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+.maya-spectrum__inner {
+  position: relative;
+  z-index: 1;
+  width: min(84%, 78rem);
+  margin-inline: auto;
+}
+
+.maya-spectrum__labels {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: clamp(1rem, 3vw, 3rem);
+}
+
+.maya-spectrum__label {
+  display: block;
+  padding: 1.05em 1.5em 0.95em;
+  font-family: var(--font-label);
+  font-size: var(--type-label-base);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  will-change: opacity, clip-path;
+  transition: opacity 0.18s;
+  animation: 1s step-end infinite statement-tag-cut;
+}
+
+.maya-spectrum__label--familiar {
+  color: var(--neutral-100);
+  background: var(--purple);
+  rotate: -1.5deg;
+}
+
+.maya-spectrum__label--radical {
+  color: var(--neutral-100);
+  text-align: right;
+  background: var(--accent);
+  rotate: 1.5deg;
+}
+
+.maya-spectrum__control {
+  --thumb: clamp(1.7rem, 2.2vw, 2.15rem);
+  position: relative;
+  height: clamp(5rem, 7vw, 6.5rem);
+  margin-top: clamp(2.5rem, 6svh, 4.5rem);
+}
+
+.maya-spectrum__track {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: clamp(0.7rem, 0.9vw, 0.95rem);
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    var(--purple) 0%,
+    var(--sky-blue) 28%,
+    var(--yellow) 55%,
+    var(--orange) 76%,
+    var(--accent) 100%
+  );
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+  pointer-events: none;
+}
+
+.maya-spectrum__marker {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: calc(
+    var(--thumb) / 2 + (100% - var(--thumb)) * var(--maya-progress, 0.5)
+  );
+  width: 1px;
+  height: clamp(4.5rem, 6.5vw, 6rem);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  will-change: left;
+}
+
+.maya-spectrum__divider {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 100%;
+  background: color-mix(in srgb, var(--ink) 72%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--neutral-100) 28%, transparent);
+}
+
+.maya-spectrum__node {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--thumb);
+  height: var(--thumb);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--ink);
+  border: clamp(0.2rem, 0.28vw, 0.28rem) solid var(--neutral-100);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 32%, transparent);
+  transition: transform 0.16s;
+}
+
+.maya-spectrum__drag-cue {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.55rem);
+  left: 50%;
+  transform: translate(-50%);
+  color: var(--ink-muted);
+  font-family: var(--font-label);
+  font-size: min(var(--type-label-sm), 11px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.72;
+  user-select: none;
+  pointer-events: none;
+  animation: maya-drag-nudge 2.6s var(--ease-brand) infinite;
+  transition: opacity 0.26s var(--ease-brand);
+}
+
+.maya-spectrum__drag-cue[data-spent="true"] {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes maya-drag-nudge {
+  0%,
+  to {
+    transform: translate(-50%);
+  }
+  34% {
+    transform: translate(calc(-50% - 5px));
+  }
+  67% {
+    transform: translate(calc(5px - 50%));
+  }
+}
+
+.maya-spectrum__range {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.maya-spectrum__range:active {
+  cursor: grabbing;
+}
+
+.maya-spectrum__range::-webkit-slider-runnable-track {
+  height: clamp(0.7rem, 0.9vw, 0.95rem);
+  background: none;
+}
+
+.maya-spectrum__range::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((clamp(0.7rem, 0.9vw, 0.95rem) - var(--thumb)) / 2);
+  appearance: none;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.maya-spectrum__range::-moz-range-track {
+  height: clamp(0.7rem, 0.9vw, 0.95rem);
+  background: none;
+}
+
+.maya-spectrum__range::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.maya-spectrum__range:hover + .maya-spectrum__marker .maya-spectrum__node {
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.maya-spectrum__range:focus-visible {
+  outline-offset: 1.25rem;
+}
+
+.maya-spectrum__spawn-layer {
+  position: fixed;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.maya-spectrum__spawn {
+  --spawn-accent: var(--purple);
+  position: absolute;
+  display: block;
+  min-width: 6.5rem;
+  max-width: 14rem;
+  transform-origin: 50%;
+  will-change: opacity, transform;
+  animation: 2.4s cubic-bezier(0.22, 0.75, 0.2, 1) forwards
+    maya-spectrum-object-fall;
+}
+
+.maya-spectrum__spawn--radical {
+  --spawn-accent: var(--accent);
+}
+
+.maya-spectrum__spawn-backdrop,
+.maya-spectrum__spawn-image,
+.maya-spectrum__spawn-halftone {
+  position: absolute;
+  display: block;
+}
+
+.maya-spectrum__spawn-backdrop {
+  z-index: 0;
+  inset: -8%;
+  background: var(--spawn-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+  animation: 0.48s step-end infinite maya-spectrum-border-jitter;
+}
+
+.maya-spectrum__spawn-image {
+  z-index: 1;
+  inset: 1.5%;
+  overflow: hidden;
+  background: var(--neutral-100);
+  clip-path: polygon(2% 5%, 97% 1%, 100% 95%, 4% 100%, 0% 62%);
+}
+
+.maya-spectrum__spawn-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: saturate(0.82) contrast(1.08);
+  mix-blend-mode: multiply;
+}
+
+.maya-spectrum__spawn-halftone {
+  z-index: 2;
+  inset: 1.5%;
+  background-image: radial-gradient(circle, var(--ink) 0 0.75px, transparent 0.95px);
+  background-size: 5px 5px;
+  opacity: 0.2;
+  clip-path: polygon(2% 5%, 97% 1%, 100% 95%, 4% 100%, 0% 62%);
+  mix-blend-mode: multiply;
+}
+
+.maya-spectrum__spawn-label {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% - 1.55rem);
+  left: 0.6rem;
+  max-width: calc(100% - 1.2rem);
+  overflow: hidden;
+  padding: 0.35em 0.7em 0.3em;
+  background: var(--neutral-100);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: min(var(--type-label-sm), 10px);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+@keyframes maya-spectrum-object-fall {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0)
+      rotate(var(--spawn-rotation)) scale(0.52);
+  }
+  16% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, var(--spawn-lift-y), 0)
+      rotate(var(--spawn-rotation)) scale(1);
+  }
+  68% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%)
+      translate3d(var(--spawn-drift-x), var(--spawn-fall-y), 0)
+      rotate(var(--spawn-end-rotation)) scale(0.9);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Closing
+   -------------------------------------------------------------------------- */
+
+/* Latar penutup = LANGIT, bukan panel gelap. Sebelumnya `background: var(--ink)`
+   = #1f2322 (panel hampir hitam) dengan teks krem — itu yang terbaca sebagai
+   "grey area" di belakang kalimat penutup. Acuan menaruh judul HITAM di atas
+   langit terang: `_shots/b87refink.mjs` mengukur piksel gelap 6.2% layar, rata-rata
+   rgb(9,9,9), membentang y 148..684 — tintanya hitam pekat, bukan krem.
+
+   Gradien ini berhenti di BIRU, bukan hangat seperti acuan. Sebabnya: langit
+   acuan menempel di viewport (ref-10-88 dan ref-11-94 identik per baris layar),
+   sedangkan klon punya gradien per-seksi. Ujung bawah `.ground__sky` tidak
+   terlihat (tertutup gunung), jadi patokan sambungan adalah warna ATAS-nya,
+   rgb(197 223 240). Kalau penutup berakhir hangat, sambungan closing->gunung
+   melompat hangat ke biru = pita dua warna. */
+.closing {
+  position: relative;
+  z-index: 6;
+  height: 108svh;
+  background: transparent;
+  color: var(--ink);
+}
+
+/* PENAMBAL CELAH sudah tidak perlu: `.ground` kini memakai
+   `margin-top: calc(100svh - max(112vw, 100svh))` sehingga tepi atas
+   `.ground__terrain` bertemu tepat di dasar `.closing`. */
+
+.closing__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(1rem, 2.6svh, 2rem);
+  padding-inline: var(--space-h-md);
+}
+
+.closing__meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: min(100%, 58rem);
+  margin: 0;
+  font-family: var(--font-label);
+  font-size: var(--type-label-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+.closing__meta--foot {
+  margin-top: clamp(0.5rem, 2svh, 1.5rem);
+  color: color-mix(in srgb, var(--ink) 44%, transparent);
+}
+
+.closing__meta span:last-child {
+  color: var(--yellow);
+}
+
+.closing__meta--foot span:last-child {
+  color: var(--orange);
+}
+
+.closing__heading {
+  margin: 0;
+  width: min(100%, 58rem);
+  text-align: center;
+  text-wrap: balance;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 7.2vw, 6.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.closing__dek {
+  margin: 0;
+  max-width: 33em;
+  text-align: center;
+  text-wrap: balance;
+  font-size: var(--type-paragraph-lg);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+}
+
+@supports (animation-timeline: view()) {
+  .closing {
+    view-timeline: --closing block;
+  }
+
+  .closing__meta {
+    animation: closing-meta-in linear both;
+    animation-timeline: --closing;
+    animation-range: cover 2% cover 24%;
+  }
+
+  .closing__meta--foot {
+    animation-range: cover 14% cover 36%;
+  }
+
+  @keyframes closing-meta-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.6em);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .closing__dek {
+    animation: closing-dek-in linear both;
+    animation-timeline: --closing;
+    animation-range: cover 5% cover 32%;
+  }
+
+  @keyframes closing-dek-in {
+    from {
+      opacity: 0;
+      filter: blur(10px);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .closing__dek,
+  .closing__meta {
+    animation: none;
+  }
+}
+
+.cut-button {
+  font-family: var(--font-label);
+  font-size: var(--type-label-base);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.7em 1.6em;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background 220ms var(--ease-brand),
+    color 220ms var(--ease-brand);
+}
+
+.cut-button:hover {
+  background: var(--ink);
+  color: var(--canvas);
+}
+
+/* --------------------------------------------------------------------------
+   Ground / contact + footer
+   -------------------------------------------------------------------------- */
+
+.ground {
+  position: relative;
+  z-index: 7;
+  height: max(112vw, 100svh);
+  /* Margin negatif harus PERSIS menutup sisa tinggi yang tidak dipakai.
+     `.ground__terrain` tingginya `100svh` dan menempel `bottom: 0`, sedangkan
+     `.ground` setinggi `max(112vw, 100svh)`. Di 1440x900: 1613 - 900 = 713px
+     kosong di atas terrain. Nilai lama `-26vw` (-374px) hanya menutup 374px,
+     sisa 339px jadi pita yang tidak dilukis terrain — terukur
+     `_shots/b91gapsample.mjs` + `b94gapstack.mjs`. Di pita itu yang tampak
+     bukan langit, tapi `.ground__clouds` (blob susu, karena terrain yang opak
+     tidak menutupinya) di atas warna halaman, lalu blob itu terpotong garis
+     lurus di tepi atas terrain. Itu "pita pucat" antara penutup dan gunung.
+     Dengan rumus ini tepi atas terrain bertemu tepat di dasar `.closing`,
+     jadi tidak ada pita sama sekali di semua lebar layar (mobile 390x844:
+     max(437,844)=844 -> margin 0). */
+  margin-top: calc(100svh - max(112vw, 100svh));
+  pointer-events: none;
+  /* Klip BAWAH saja. Kaki puncak keluar dari panggung (kanan `bottom:
+     -15.556%`) dan dulu klip itu dipasang di `.ground__terrain`, yang ikut
+     memotong tepi ATAS: tinggi panggung `100svh` tapi kotak puncak = lebar
+     `vw` x rasio aset, jadi di jendela pendek/lebar puncak naik melewati tepi
+     atas dan terlihat dipangkas rata (`_shots/m11viewports.mjs`: +25.5px di
+     1440x800, +62.5px di 1440x768, +226.3px di 1920x900). Klip bawah cukup di
+     sini karena tepi bawah `.ground` = tepi bawah panggung; docH tidak
+     bertambah (terukur `_shots/m14combo.mjs`: 18781 tetap 18781 di 1440x800).
+     `overflow-x` tetap `visible`; samping sudah diklip `.page-shell`. */
+  overflow-y: clip;
+}
+
+.ground__clouds {
+  position: absolute;
+  left: -10vw;
+  right: -10vw;
+  top: 18%;
+  height: 44vw;
+  pointer-events: none;
+  opacity: 0.9;
+  /* `--sky` tidak pernah didefinisikan di global.css, jadi tiga dari lima
+     gradasi ini diam-diam gugur ke `transparent` dan yang tersisa cuma dua
+     bercak. Pakai `--sky-blue` yang memang ada. */
+  background:
+    radial-gradient(46% 62% at 18% 62%, color-mix(in srgb, var(--sky-blue) 42%, transparent) 0%, transparent 72%),
+    radial-gradient(38% 54% at 38% 40%, color-mix(in srgb, var(--sky-blue) 30%, transparent) 0%, transparent 70%),
+    radial-gradient(52% 60% at 62% 66%, color-mix(in srgb, var(--light-yellow) 46%, transparent) 0%, transparent 74%),
+    radial-gradient(34% 48% at 82% 44%, color-mix(in srgb, var(--sky-blue) 26%, transparent) 0%, transparent 70%),
+    radial-gradient(30% 40% at 50% 78%, color-mix(in srgb, var(--yellow) 18%, transparent) 0%, transparent 72%);
+  filter: blur(2.5vw);
+  will-change: transform;
+  /* Awan = lapisan terdekat, jadi bergerak paling cepat: `--cloud-y` negatif
+     (naik lebih cepat dari halaman) saat gunung `--peak-*` positif (tertinggal).
+     Ditulis `src/scroll/story.ts`; tanpa JS tetap 0. */
+  transform: translate3d(var(--cloud-x, 0px), var(--cloud-y, 0px), 0);
+}
+
+.ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #1f232214 0.8px, transparent 1px);
+  background-size: 3px 3px;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, black 300px);
+  mask-image: linear-gradient(to bottom, transparent 0px, black 300px);
+}
+
+/* Panggung gunung. Dulu tekstur halftone ditempel sebagai tile 512px lalu
+   dipotong `clip-path: polygon()` berpersen — hasilnya tepi lurus bersudut dan
+   harus ditambal garis horizon oranye 3px. Sekarang panggung hanya wadah:
+   siluetnya berasal dari alpha aset foto yang sudah dibakar
+   (`tools/halftone-mountain.mjs`), jadi tidak ada garis lurus maupun stroke. */
+.ground__terrain {
+  position: absolute;
+  left: -2vw;
+  right: -2vw;
+  bottom: 0;
+  height: 100svh;
+  width: 104vw;
+  pointer-events: none;
+  /* BUKAN `overflow: hidden`. Klip di sini memotong KEDUA tepi, dan tepi atas
+     itulah yang tidak boleh dipotong: tinggi panggung `100svh` sementara kotak
+     puncak = lebar `vw` x rasio aset, jadi di jendela lebar/pendek puncak naik
+     lewat tepi atas panggung lalu terlihat rata — terukur
+     `_shots/m11viewports.mjs` (+226.3px di 1920x900, +62.5px di 1440x768).
+     Aset sendiri sudah bersih (baris opak pertama 48 / 121, `_shots/m07silhouette.mjs`).
+     Yang perlu diklip hanya kaki puncak di BAWAH, dan itu sekarang dipasang di
+     `.ground` (`overflow-y: clip`), yang tepi bawahnya = tepi bawah panggung.
+     Jadi docH tidak bertambah (dulu tanpa klip: 18781 -> 18958) — pita pucat
+     di bawah tidak kembali. Samping tetap aman: `.page-shell` sudah `clip`. */
+  overflow: visible;
+}
+
+/* Puncak halftone. DUA aset terpisah, masing-masing dibakar ke siluet acuan
+   (`tools/halftone-mountain.mjs`, varian `left`/`right`). Dulu satu aset dipakai
+   dua kali dengan skala+offset berbeda, dan itu mustahil: diukur, tidak ada satu
+   skala+geser yang pas untuk kedua sisi (rmse 145 kiri, 330 kanan).
+   Tidak ada `clip-path`, tidak ada `stroke`: tepi siluet murni dari alpha
+   titik, jadi tepinya organik dan berbutir.
+
+   Kotak di bawah = kotak bak (px pada 1440x900, koordinat HALAMAN) yang
+   dikonversi ke vw/% persis, supaya tidak ada skala tambahan.
+   Catatan: `.ground__terrain` mulai di `left: -2vw`, jadi koordinat terrain =
+   koordinat halaman + 2vw. Semua `left` di bawah sudah dikurangi 2vw itu
+   (mis. bak kiri -140px -> terrain -111.2px -> -7.722vw). Tanpa koreksi ini
+   seluruh siluet bergeser 29px ke kiri dari acuan. */
+.ground__peak {
+  position: absolute;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  /* Titik 4px harus tetap tajam walau kotak CSS tidak persis selebar aset.
+     Tanpa ini, skala 0.9995 memicu resample bilinear dan saturasi titik jatuh
+     dari 68 (aset) ke 49 (render). `pixelated` memaksa nearest-neighbour. */
+  image-rendering: pixelated;
+  /* TIDAK ada mask fade. Sebelumnya kaki gunung di-fade ke transparan, dan
+     karena `.ground` tidak punya latar, yang muncul di baliknya adalah warna
+     halaman yang pucat — itulah pita putih susu selebar layar yang terbaca
+     sebagai "grey area". Aset foto sudah punya kaki gelap sendiri, jadi
+     biarkan mengalir sampai tepi bawah. */
+  will-change: transform;
+}
+
+/* Bak: box [-140, 20, 930, 920] -> left -7.722vw (= -140px + 2vw terrain),
+   lebar 64.583vw (= 930px), bottom -4.444% (terrain 900px). Lebar dulu
+   48.611vw (700px) sehingga aset berhenti di x560 dan lembah tengah jadi
+   langit polos; sekarang kaki kiri menutup sampai x790 dan menumpuk di
+   bawah aset kanan (mulai x772). */
+.ground__peak--left {
+  left: -7.722vw;
+  width: 64.583vw;
+  bottom: -4.444%;
+  aspect-ratio: 930 / 920;
+  background-image: url("/mountain-halftone.png");
+  transform: translate3d(0, var(--peak-l, 0px), 0);
+}
+
+/* Bak: box [740, -60, 820, 1100] -> left 53.389vw (= 740px + 2vw terrain),
+   lebar 56.944vw, bottom -15.556%. Aset sudah dicerminkan saat dibakar, jadi
+   TIDAK ada `scaleX(-1)` di sini. */
+.ground__peak--right {
+  left: 53.389vw;
+  width: 56.944vw;
+  bottom: -15.556%;
+  aspect-ratio: 820 / 1100;
+  background-image: url("/mountain-halftone-right.png");
+  /* Tidak ada filter: dulu `brightness(0.87) saturate(1.08)` dipasang sebagai
+     kompensasi manual, tapi aset kanan sekarang memakai medan nada acuan, jadi
+     filter itu justru membuatnya 13% terlalu gelap (lum 49 vs acuan 60). */
+  transform: translate3d(0, var(--peak-r, 0px), 0);
+}
+
+/* Langit. Diukur dari acuan `ref-12-100.png` per 40px (rata-rata kotak 20x20):
+     y   0  rgb(202,225,239)  biru pucat
+     y 200  rgb(197,224,240)
+     y 360  rgb(246,244,238)  kertas/kabut, bukan biru lagi
+     y 640  rgb(244,240,235)
+   Jadi gradasinya biru -> kertas dalam satu layar, bukan biru rata. Tanpa
+   elemen ini, "langit" yang terlihat adalah latar section di atasnya. */
+.ground__sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: transparent;
+}
+
+/* Kabut pucat DI BELAKANG gunung. Acuan mengukur rgb(246,244,238) di lembah —
+   kertas hangat, bukan abu netral. Abu netral itulah yang dulu terbaca sebagai
+   "grey area". Karena duduk di belakang, titik halftone pekat tetap utuh. */
+.ground__haze {
+  position: absolute;
+  left: -10vw;
+  right: -10vw;
+  top: 6%;
+  height: 74%;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 46% at 50% 74%, rgb(247 245 239 / 0.95) 0%, rgb(247 245 239 / 0) 72%),
+    radial-gradient(42% 34% at 22% 64%, rgb(244 243 238 / 0.8) 0%, rgb(244 243 238 / 0) 76%),
+    radial-gradient(46% 36% at 78% 68%, rgb(245 243 236 / 0.7) 0%, rgb(245 243 236 / 0) 76%);
+  filter: blur(1.4vw);
+}
+
+/* Pita gelap tipis di dasar. Acuan tidak punya pita rata: tekstur berbutir
+   tetap terlihat sampai baris terakhir ([88,85,56] sat 107 di y 840), hanya
+   meredup ~25%. Pita pekat 0.94 sebelumnya mematikan saturasi di 11% terbawah
+   (terukur: [16,17,10] sat 9, mencakup ~7% tile) dan menarik rata-rata
+   keseluruhan turun. Jadi: gradasi multiply tipis, bukan blok pekat. */
+.ground__band {
+  position: absolute;
+  left: -1.389%;
+  right: -1.389%;
+  bottom: 0;
+  height: 11.843%;
+  background: linear-gradient(180deg, rgb(255 255 255) 0%, rgb(196 196 186) 100%);
+  mix-blend-mode: multiply;
+}
+
+.ground__contact {
+  position: absolute;
+  top: 66%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - var(--space-h-md) * 2), 50rem);
+  display: flex;
+  align-items: stretch;
+  pointer-events: auto;
+  box-shadow: 0 1.5em 3em #1f23221f;
+}
+
+.ground-form {
+  position: relative;
+  flex: 1.35 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85em;
+  padding: clamp(1.15rem, 2.4vw, 1.6rem);
+  background: color-mix(in srgb, var(--canvas) 92%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+}
+
+.ground-form__lede {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin-bottom: 0.75em;
+}
+
+.ground-form__heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(1rem, 1.55vw, 1.25rem);
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.ground-form__intro {
+  margin: 0;
+  font-size: var(--type-paragraph-sm);
+  line-height: 1.35;
+  color: var(--ink-muted);
+}
+
+.ground-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+}
+
+.ground-form__input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.6em 0.75em;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  background: color-mix(in srgb, var(--canvas) 70%, transparent);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.ground-form__input--area {
+  min-height: 3.4em;
+}
+
+.ground-form__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.ground-form__trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.ground-form__submit {
+  align-self: flex-start;
+  font-family: var(--font-label);
+  font-size: var(--type-label-base);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.7em 1.6em;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--canvas);
+  cursor: pointer;
+  transition:
+    background 220ms var(--ease-brand),
+    color 220ms var(--ease-brand);
+}
+
+.ground-form__submit:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.substack {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1em;
+  padding: 1.4em 1.2em;
+  text-align: center;
+  background: var(--purple);
+  color: var(--light-yellow);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-left: 0;
+}
+
+.substack__portrait {
+  display: grid;
+  place-items: center;
+  width: 4.5em;
+  height: 4.5em;
+  border-radius: 50%;
+  background: var(--light-yellow);
+  color: var(--purple);
+  font-family: var(--font-heading);
+  font-size: 1.5em;
+}
+
+.substack__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.substack .type-label {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.substack__body p {
+  margin: 0;
+  max-width: 22em;
+  font-size: var(--type-paragraph-sm);
+  line-height: 1.4;
+}
+
+.substack .cut-button {
+  border-color: var(--light-yellow);
+  color: var(--light-yellow);
+}
+
+.substack .cut-button:hover {
+  background: var(--light-yellow);
+  color: var(--purple);
+}
+
+.ground__footer {
+  position: absolute;
+  bottom: clamp(1rem, 2.5svh, 1.75rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  pointer-events: auto;
+  text-align: center;
+}
+
+.ground__maker,
+.ground__copyright {
+  margin: 0;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  text-transform: uppercase;
+  filter: drop-shadow(0 0.35em 0.9em #17312f59);
+  clip-path: polygon(0% 3%, 99% 1%, 100% 97%, 1% 99%);
+  padding: 0.85em 1.3em 0.75em;
+}
+
+.ground__maker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  text-decoration: none;
+  animation: 1s step-end infinite statement-tag-cut;
+}
+
+.ground__maker:hover {
+  background: var(--orange);
+}
+
+.ground__mark {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.ground__copyright {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.58rem;
+  white-space: nowrap;
+}
+
+.ground__privacy {
+  margin-left: 0.9em;
+  padding-left: 0.9em;
+  border-left: 1px solid currentColor;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@keyframes statement-tag-cut {
+  0% {
+    clip-path: polygon(1% 7%, 99% 0%, 100% 93%, 2% 100%);
+  }
+  25% {
+    clip-path: polygon(0% 3%, 98% 3%, 99% 97%, 1% 97%);
+  }
+  50% {
+    clip-path: polygon(2% 1%, 100% 6%, 98% 100%, 0% 94%);
+  }
+  75% {
+    clip-path: polygon(1% 9%, 99% 2%, 100% 95%, 3% 98%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statement__tag,
+  .prompt-split__label,
+  .loewy-maya__label,
+  .maya-spectrum__label,
+  .ground__maker,
+  .scroll-reveal-boxed-word {
+    clip-path: polygon(0% 3%, 99% 1%, 100% 97%, 1% 99%);
+    animation: none;
+  }
+
+  .statement__tag {
+    transform: rotate(var(--tag-tilt, 0deg));
+  }
+
+  .scroll-cue__glyph {
+    animation: none;
+  }
+
+  .altitude-hud[data-locked="true"] .altitude-hud__value {
+    animation: none;
+  }
+
+  .imagination-chart__head-art,
+  .imagination-chart__legend-box {
+    animation: none;
+  }
+
+  .imagination-chart__plot,
+  .imagination-chart__legend,
+  .imagination-chart__caption {
+    transition: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 991px) {
+  .article-block__body,
+  .article-intro__body,
+  .prompt-split__after {
+    justify-self: stretch;
+  }
+
+  .masthead__approach {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .statement__line--2 {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .substack__portrait {
+    width: 4em;
+  }
+
+  .closing__heading {
+    width: min(100%, 46rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .page-main {
+    padding: 0 var(--space-h-sm);
+  }
+
+  .loewy-maya {
+    padding-right: var(--space-h-sm);
+    padding-bottom: clamp(0.75rem, 2svh, 1.25rem);
+    padding-left: var(--space-h-sm);
+  }
+
+  .loewy-maya__inner {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .loewy-maya__copy {
+    padding: clamp(2.5rem, 8svh, 4rem) 0 clamp(0.5rem, 1.5svh, 1rem);
+  }
+
+  .loewy-maya__heading {
+    font-size: clamp(2.55rem, 9.5vw, 3.8rem);
+  }
+
+  .loewy-maya__portrait {
+    min-height: clamp(21rem, 51svh, 27rem);
+  }
+
+  .prompt-split {
+    padding-inline: var(--space-h-sm);
+  }
+
+  .prompt-split__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prompt-split__grid::before {
+    display: none;
+  }
+
+  .prompt-split__column {
+    grid-template-rows: auto auto auto;
+    row-gap: clamp(1.5rem, 4.5svh, 2.75rem);
+    padding-block: clamp(1.25rem, 3.5svh, 2.5rem);
+    padding-inline: 0;
+  }
+
+  .prompt-split__column + .prompt-split__column {
+    border-top: 1px solid;
+    margin-top: clamp(3rem, 8svh, 5rem);
+    padding-top: clamp(4rem, 9svh, 6rem);
+  }
+
+  .prompt-split__headline-anchor {
+    height: clamp(9rem, 21svh, 12rem);
+  }
+
+  .prompt-split__paper-stage {
+    aspect-ratio: 1;
+    justify-self: center;
+    width: min(100%, 31rem);
+  }
+
+  .statement__tag {
+    font-size: var(--type-label-sm);
+    padding: 0.9em 1.15em 0.8em;
+  }
+
+  .statement__tag--cost {
+    top: clamp(2rem, 7svh, 4rem);
+    left: var(--space-h-sm);
+  }
+
+  .statement__tag--effort {
+    bottom: clamp(6.5rem, 18svh, 10rem);
+  }
+
+  .altitude-hud {
+    top: auto;
+    bottom: calc(var(--space-h-sm) + 0.5em);
+    left: 50%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7em;
+    transform: translate(-50%);
+  }
+
+  .altitude-hud__track {
+    width: 7.5em;
+    height: 1px;
+  }
+
+  .altitude-hud__track > span {
+    transform: scaleX(var(--altitude-remaining, 1));
+    transform-origin: 0;
+  }
+
+  .altitude-hud__readout {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0.7em;
+  }
+
+  .altitude-hud__label {
+    margin-bottom: 0;
+  }
+
+  .altitude-hud__value {
+    min-width: 0;
+  }
+
+  .altitude-hud {
+    bottom: calc(var(--space-h-sm) + 0.5em);
+  }
+
+  .scroll-cue {
+    bottom: calc(var(--space-h-sm) + 0.5em);
+  }
+
+  .masthead__nav {
+    align-items: flex-start;
+  }
+
+  .masthead__content {
+    padding-block: var(--gap-sm);
+  }
+
+  .masthead__dek {
+    max-width: 23em;
+    top: 62%;
+  }
+
+  .masthead__footer {
+    position: absolute;
+    top: max(77%, 62% + 7.5em);
+    left: 0;
+    width: 100%;
+    padding-bottom: 0;
+  }
+
+  .probability {
+    height: 112svh;
+  }
+
+  /* Acuan: --space-horizontal-md turun ke 2.5em (≤767) / 1.125em (≤479).
+     Acuan juga menaruh section selebar viewport (page-shell tanpa padding). */
+  .probability {
+    margin-inline: calc(-1 * var(--space-h-sm));
+  }
+
+  .probability__sticky {
+    padding-inline: 2.5rem;
+  }
+
+  .probability__inner {
+    height: min(82svh, 44rem);
+  }
+
+  .probability__heading {
+    inset: 41% 0 auto;
+    font-size: clamp(1.6rem, 7.6vw, 2.6rem);
+  }
+
+  .probability__candidates {
+    left: 4%;
+    width: 92%;
+    height: calc(var(--app-vh) * 10);
+  }
+
+  .probability__candidate {
+    font-size: clamp(0.46rem, 1.7vw, 0.6rem);
+  }
+
+  .probability__candidate-value {
+    bottom: -2em;
+  }
+
+  .probability__takeaway {
+    inset: 70% 0 auto;
+    width: min(30em, 88%);
+    margin-inline: auto;
+    text-wrap: balance;
+  }
+
+  .imagination-chart {
+    width: calc(100vw - var(--space-h-sm) * 2);
+  }
+
+  .imagination-chart__ticks text {
+    font-size: 29px;
+  }
+
+  .imagination-chart__axis-title text {
+    font-size: 27px;
+  }
+
+  .imagination-chart__axis-title {
+    --title-y-inset: 32px;
+    --title-x-inset: 14px;
+  }
+
+  .imagination-chart__line {
+    stroke-width: 8px;
+  }
+
+  .imagination-chart__head {
+    --head-slot: clamp(2.1rem, 11cqi, 2.9rem);
+  }
+
+  .closing {
+    height: 86svh;
+  }
+
+  .closing__sticky {
+    height: 80svh;
+  }
+
+  .closing__heading {
+    font-size: clamp(2rem, 9vw, 3.2rem);
+  }
+
+  .ground {
+    height: auto;
+    min-height: max(56rem, 122svh);
+    margin-top: 0;
+    padding: clamp(4rem, 9svh, 6rem) var(--space-h-sm)
+      calc(6.5rem + env(safe-area-inset-bottom, 0px));
+    display: grid;
+    grid-template-rows: auto auto auto;
+    align-content: space-evenly;
+    justify-items: center;
+    row-gap: clamp(2rem, 5svh, 3.5rem);
+  }
+
+  /* Di mobile `.ground` tidak lagi `max(112vw, 100svh)`: tingginya mengikuti
+     isi (`min-height: max(56rem, 122svh)` = 1030px @390x844), sedangkan
+     `.ground__terrain` masih `height: 100svh` (844px) dan menempel `bottom: 0`.
+     Sisa 186px teratas `.ground` jadi tidak dilukis terrain — terukur
+     `_shots/b104mgap2.mjs`: dengan `.flight-canvas` disembunyikan strip itu
+     berubah jadi rgb(248,236,192) = latar halaman. Jadi terrain di mobile
+     harus setinggi induknya, bukan setinggi layar. */
+  .ground__terrain {
+    height: 100%;
+  }
+
+  .ground__contact {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    flex-direction: column;
+    width: min(100%, 31rem);
+  }
+
+  .ground-form {
+    gap: 0.6em;
+    padding: 0.9rem 0.95rem;
+  }
+
+  .ground-form__heading {
+    font-size: 1.08rem;
+  }
+
+  .ground-form__intro {
+    font-size: 0.85rem;
+  }
+
+  .ground-form__input {
+    padding: 0.55em 0.7em;
+    font-size: 0.88rem;
+  }
+
+  .ground-form__input--area {
+    min-height: 2.4em;
+  }
+
+  .ground-form__submit {
+    padding: 0.65em 1.3em;
+    font-size: 0.85rem;
+  }
+
+  .substack {
+    border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-top: 0;
+    padding-block: 1.25rem;
+  }
+
+  .ground__footer {
+    position: relative;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    gap: 0.55em;
+  }
+}
+
+@media (max-width: 479px) {
+  .masthead__brand {
+    width: 2.75em;
+  }
+
+  .masthead__dek {
+    max-width: 20em;
+    font-size: 1.125em;
+  }
+
+  .altitude-hud,
+  .scroll-cue {
+    bottom: calc(var(--space-h-sm) + 0.25em);
+  }
+
+  /* Acuan: --space-horizontal-md 1.125em di ≤479. */
+  .probability__sticky {
+    padding-inline: 1.125rem;
+  }
+}
+
+
+

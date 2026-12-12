@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Design tokens — satu-satunya tempat untuk mengubah warna.
+   Palet "Dusk": identitas asli dipertahankan, suhu digeser sedikit lebih sejuk.
+   ========================================================================== */
+
+:root {
+  /* ---- ink & paper ---------------------------------------------------- */
+  --neutral-100: #faf7f0; /* paper */
+  --neutral-200: #efe9de; /* surface */
+  --neutral-300: #d8d0c4; /* border */
+  --neutral-400: #4b4844; /* ink muted */
+  --neutral-500: #1f2322; /* ink */
+
+  /* ---- brand hues ----------------------------------------------------- */
+  --red: #e0503a;
+  --orange: #ef7038;
+  --purple: #7b3f8f;
+  --yellow: #f2b02e;
+  --light-yellow: #f8ecc0;
+  --sky-blue: #8fb3c8;
+  --olive: #4e5533; /* punggung gunung dasar halaman (acuan ref-12 ≈ #4b4a2e) */
+
+  /* ---- semantic ------------------------------------------------------- */
+  --ink: var(--neutral-500);
+  --ink-muted: var(--neutral-400);
+  --canvas: var(--neutral-100);
+  --surface: var(--neutral-200);
+  --border: var(--neutral-300);
+  --accent: var(--red);
+
+  /* ---- sky ------------------------------------------------------------ */
+  --sky-top: var(--sky-blue);
+  --sky-bottom: var(--light-yellow);
+
+  /* ---- type families -------------------------------------------------- */
+  --font-heading: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-body: "Inter Tight", -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-label: "JetBrains Mono", ui-monospace, "Courier New", monospace;
+
+  /* ---- type scale (em, mengikuti container font-size) ------------------ */
+  --type-heading-4xl: 4.5em;
+  --type-heading-3xl: 3.4em;
+  --type-heading-2xl: 2.6em;
+  --type-heading-xl: 2.1em;
+  --type-heading-lg: 1.6em;
+  --type-heading-md: 1.35em;
+  --type-heading-sm: 1.15em;
+  --type-paragraph-lg: 1.35em;
+  --type-paragraph-base: 1.0625em;
+  --type-paragraph-sm: 0.9375em;
+  --type-label-base: 0.75em;
+  --type-label-sm: 0.6875em;
+
+  /* ---- spacing -------------------------------------------------------- */
+  --space-h-sm: 1.5rem;
+  --space-h-md: 4rem;
+  --space-v-sm: 1.5rem;
+  --space-v-md: 5rem;
+  --space-v-lg: 7rem;
+  --gap-sm: 1rem;
+  --gap-md: 2rem;
+  --gap-lg: 4rem;
+  --gap-xl: 5rem;
+
+  /* ---- containers ----------------------------------------------------- */
+  --container-text: 40rem;
+  --container-md: 74rem;
+  --container-lg: 90rem;
+
+  --radius-sm: 0.125em;
+  --radius-md: 0.5em;
+
+  --ease-brand: cubic-bezier(0.3, 0.075, 0, 1);
+
+  --size-font: 16px;
+  --app-viewport-height: 100svh;
+  --app-vh: 1vh;
+}
+
+@supports (height: 1dvh) {
+  :root {
+    --app-vh: 1dvh;
+  }
+}
+
+@media (max-width: 991px) {
+  :root {
+    --type-heading-4xl: 3.4em;
+    --type-heading-3xl: 2.7em;
+    --type-heading-2xl: 2.1em;
+    --type-heading-xl: 1.75em;
+    --type-paragraph-lg: 1.2em;
+    --container-text: 34rem;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --type-heading-4xl: 2.6em;
+    --type-heading-3xl: 2.2em;
+    --type-heading-2xl: 1.8em;
+    --type-heading-xl: 1.5em;
+    --type-paragraph-base: 1em;
+    --container-text: 100%;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+html.is-locked,
+html.is-locked body {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  background: var(--sky-bottom);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--size-font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--neutral-100);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ---- shared type roles ------------------------------------------------ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.type-label {
+  font-family: var(--font-label);
+  font-size: var(--type-label-base);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 0.9;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* ---- reduced motion --------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

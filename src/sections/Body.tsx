@@ -1,3 +1,5 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   pilots,
@@ -12,9 +14,7 @@ import {
 import { ScrollReveal, splitWords } from "../lib/reveal";
 import { chartArt } from "../lib/chartArt";
 
-/* ------------------------------------------------------------------ */
-/* Pilots                                                              */
-/* ------------------------------------------------------------------ */
+/* Pilots */
 
 export function Pilots() {
   return (
@@ -33,9 +33,7 @@ export function Pilots() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Finale (sticky, cloud text)                                         */
-/* ------------------------------------------------------------------ */
+/* Finale (sticky, cloud text) */
 
 export function Finale() {
   return (
@@ -52,13 +50,11 @@ export function Finale() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Imagination chart                                                   */
-/* ------------------------------------------------------------------ */
+/* Imagination chart */
 
 type ChartGeometry = { x0: number; x1: number; y0: number; y1: number };
 
-/* inset boxes: mobile leaves a wider y-axis gutter (ref) */
+/*/* inset boxes: mobile leaves a wider y-axis gutter */
 const CHART_INSET_WIDE = { top: 30, right: 30, bottom: 104, left: 132 };
 const CHART_INSET = { top: 30, right: 30, bottom: 104, left: 100 };
 
@@ -338,9 +334,7 @@ export function ImaginationChart() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Probability                                                         */
-/* ------------------------------------------------------------------ */
+/* Probability */
 
 export function Probability() {
   const byWord = probability.candidates;
@@ -402,9 +396,7 @@ export function Probability() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* After probability + applied AI                                      */
-/* ------------------------------------------------------------------ */
+/* After probability + applied AI */
 
 export function AfterProbability() {
   return (
@@ -450,9 +442,7 @@ export function AppliedAi() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Chapter two + prompt split                                          */
-/* ------------------------------------------------------------------ */
+/* Chapter two + prompt split */
 
 export function ChapterTwo() {
   return (

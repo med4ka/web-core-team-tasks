@@ -51,7 +51,7 @@ export const probabilityLead = {
 };
 
 export const probability = {
-  /* Batang kalimat; kata terakhir diganti kata kandidat saat hover/fokus. */
+  /* Sentence stem; the last word is swapped for a candidate word on hover/focus. */
   stem: "Masa depan kerja akan",
   candidates: [
     { word: "Berubah", value: 45, drawn: 40, color: "var(--accent)" },

@@ -1,3 +1,5 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 // Portrait fan, DOM-based. Six halftone cards are positioned per frame from
 // the `.loewy-maya__portrait` rect; the formula is converted from vh to DOM px.
 

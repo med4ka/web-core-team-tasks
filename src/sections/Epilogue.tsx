@@ -1,3 +1,5 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 import { useRef, useState, type CSSProperties } from "react";
 import {
   maya,
@@ -12,9 +14,7 @@ import { ScrollReveal, splitWords } from "../lib/reveal";
 import { cardArt } from "../lib/cards";
 import { LoewyFan } from "./LoewyFan";
 
-/* ------------------------------------------------------------------ */
-/* Principle intro                                                     */
-/* ------------------------------------------------------------------ */
+/* Principle intro */
 
 export function Maya() {
   return (
@@ -37,9 +37,7 @@ export function Maya() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Principle sticky quote                                              */
-/* ------------------------------------------------------------------ */
+/* Principle sticky quote */
 
 export function MayaSticky() {
   return (
@@ -62,9 +60,7 @@ export function MayaSticky() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Spectrum (draggable)                                                */
-/* ------------------------------------------------------------------ */
+/* Spectrum (draggable) */
 
 type Card = {
   name: string;
@@ -252,9 +248,7 @@ export function Spectrum() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* After the principle                                                 */
-/* ------------------------------------------------------------------ */
+/* After the principle */
 
 export function AfterMaya() {
   return (
@@ -304,9 +298,7 @@ export function AfterMaya() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Closing + signup                                                    */
-/* ------------------------------------------------------------------ */
+/* Closing + signup */
 
 export function Closing() {
   return (
@@ -327,43 +319,37 @@ export function Closing() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Ground / footer                                                     */
-/* ------------------------------------------------------------------ */
+/* Ground / footer */
 
 export function Ground() {
   const [sent, setSent] = useState(false);
   return (
     <footer className="ground" aria-label="Kaki halaman">
-      {/* Panggung gunung. Dua massa halftone dari satu aset foto
-          (`public/mountain-halftone.png`, dibakar `tools/halftone-mountain.mjs`):
-          kiri apa adanya, kanan dicerminkan & diperbesar. Tidak ada
-          `clip-path` dan tidak ada `stroke`: tepi siluet hanya berasal dari
-          alpha titik, jadi tepinya organik dan berbutir — bukan garis lurus
-          atau garis tepi berwarna. */}
+      {/* Mountain stage. Two halftone masses from one photo asset
+          (`public/mountain-halftone.png`, baked by `tools/halftone-mountain.mjs`):
+          left as-is, right mirrored and enlarged. No `clip-path` and no
+          `stroke`: the silhouette edge comes only from dot alpha, so it stays
+          organic and grainy — not a straight line or a colored outline. */}
       <div className="ground__terrain" aria-hidden="true">
-        {/* Langit. `.ground` sendiri tidak punya latar (transparan di atas
-            bagian sebelumnya), jadi tanpa elemen ini "langit" yang terlihat
-            adalah warna section di atasnya — pucat kehijauan, bukan biru.
-            Diukur dari acuan `ref-12-100.png`: rgb(203,224,236) di y 0,
-            rgb(168,211,236) di y 60, rgb(201,225,240) di y 300. */}
+        {/* Sky. `.ground` has no background of its own (it is transparent over the
+            previous section), so without this element the visible "sky" would
+            be the section color above — pale green, not blue.
+            Measured: rgb(203,224,236) at y 0, rgb(168,211,236) at y 60,
+            rgb(201,225,240) at y 300. */}
         <div className="ground__sky" />
-        {/* Awan dulu anak `.ground`, bukan `.ground__terrain`. Akibatnya ia
-            membentang dari `top: 18%` kotak `.ground` — dan karena `.ground`
-            (z-index 7) berada DI ATAS `.closing` (6) sementara terrain baru
-            mulai 713px lebih bawah, blok awan itu tumpah ke atas gunung dan
-            menutupi langit penutup: terukur x1200 y540 rgb(204,222,225) padahal
-            gradien closing di situ rgb(197,223,240). Itu pita pucat di
-            sambungan. Sekarang awan di dalam terrain, jadi terklip oleh
-            `overflow: hidden`-nya dan hanya hidup di area langit sendiri. */}
+        {/* Clouds used to be children of `.ground`, not `.ground__terrain`, so they
+            stretched from `top: 18%` of the `.ground` box. `.ground` (z-index 7)
+            sits above `.closing` (6) while the terrain starts 713px lower, so
+            that cloud block spilled over the mountain and covered the closing
+            sky. Now clouds live inside the terrain, so `overflow: hidden`
+            clips them and they only exist in their own sky area. */}
         <div className="ground__clouds" />
-        {/* Kabut pucat duduk DI BELAKANG gunung, bukan di atasnya. Kalau di
-            atas, titik halftone yang pekat tertutup lapisan pucat dan area itu
-            terbaca abu-abu — persis keluhan "grey area". */}
+        {/* Pale haze sits BEHIND the mountain, not on top. On top, the dense halftone
+            dots get covered by the pale layer and that area reads grey. */}
         <div className="ground__haze" />
         <div className="ground__peak ground__peak--left" />
         <div className="ground__peak ground__peak--right" />
-        {/* Pita tipis di dasar, tempat badge footer duduk. */}
+        {/* Thin band at the base, where the footer badge sits. */}
         <div className="ground__band" />
       </div>
 

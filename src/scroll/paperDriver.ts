@@ -1,5 +1,7 @@
-// Driver DOM paper stage B6: ukur kotak kertas, klik = kerut, seret alat =
-// potong/gambar. Menulis ke src/scroll/paper.ts, dibaca useFrame di kanvas.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Paper-stage DOM driver: measures the sheet box; a click crumples, dragging
+// the tool cuts/draws. Writes to src/scroll/paper.ts, read in useFrame in the canvas.
 
 import { measureSheet, paper } from "./paper";
 
@@ -58,8 +60,8 @@ export function startPaperStage() {
       state.startX = event.clientX;
       state.startY = event.clientY;
       state.travel = 0;
-      // offset awal supaya alat tidak melompat ke titik pointer (posisi halus
-      // terakhir ditulis useFrame ke posX/posY).
+      // Initial offset so the tool does not jump to the pointer; the smoothed
+      // position is written per frame to posX/posY.
       state.offsetX = state.posX - event.clientX;
       state.offsetY = state.posY - event.clientY;
       el.setPointerCapture(event.pointerId);

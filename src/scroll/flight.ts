@@ -1,11 +1,13 @@
-// Store scroll global tanpa React state — dibaca di useFrame agar tidak re-render.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Global scroll store, no React state: read in useFrame to avoid re-renders.
 export const flight = {
-  /** 0..1 progres scroll seluruh halaman */
+  /** 0..1 page-wide scroll progress */
   progress: 0,
-  /** 0..1 progres saat .closing mulai di atas viewport */
+  /** 0..1 progress once .closing starts above the viewport */
   closingAt: 0.949,
-  /** sudah berapa piksel di-scroll */
+  /** scrolled pixels */
   y: 0,
-  /** viewport */
+  /** viewport height, px */
   vh: 1,
 };

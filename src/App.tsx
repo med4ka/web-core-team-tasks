@@ -32,7 +32,7 @@ import {
 
 export function App() {
   useEffect(() => {
-    // Scroll dikunci sampai driver menandai `is-revealed` (lihat scroll/story.ts).
+    // Scroll is locked until the driver marks `is-revealed` (see scroll/story.ts).
     document.documentElement.classList.add("is-locked");
     const stop = startStoryDriver();
     const stopStatement = startStatementProps();

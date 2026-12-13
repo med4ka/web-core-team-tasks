@@ -1,16 +1,16 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 import { useEffect, useState } from "react";
 import { meta, intro, statement } from "../content/essay";
 import { ScrollReveal, splitWords } from "../lib/reveal";
 import { beginStory } from "../scroll/story";
 
-/* ------------------------------------------------------------------ */
-/* Preloader                                                           */
-/* ------------------------------------------------------------------ */
+/* Preloader */
 
 export function Preloader() {
   useEffect(() => {
-    // Acuan: preloader = panel paper kosong yang memudar saat `is-revealed`.
-    // Tahan sebentar biar font siap, lalu mulai ramp reveal.
+    // Preloader: an empty paper panel that fades once `is-revealed`.
+    // Hold briefly so fonts settle, then start the reveal ramp.
     const timer = window.setTimeout(beginStory, 900);
     return () => window.clearTimeout(timer);
   }, []);
@@ -24,9 +24,7 @@ export function Preloader() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Altitude HUD                                                        */
-/* ------------------------------------------------------------------ */
+/* Altitude HUD */
 
 const PEAK_FT = 30_000;
 
@@ -108,9 +106,7 @@ export function AltitudeHud() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Scroll cue                                                          */
-/* ------------------------------------------------------------------ */
+/* Scroll cue */
 
 const CUE_WORD = "Gulir";
 
@@ -128,9 +124,7 @@ export function ScrollCue() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Masthead                                                            */
-/* ------------------------------------------------------------------ */
+/* Masthead */
 
 export function Masthead() {
   return (
@@ -145,8 +139,8 @@ export function Masthead() {
         </div>
 
         <div className="masthead__content">
-          {/* Satu judul solid, tanpa salinan/masker/blend. `aria-label` supaya
-              pembaca layar mendengar satu kalimat utuh dari dua baris ini. */}
+          {/* One solid title, no copy/mask/blend. `aria-label` lets screen readers
+              hear one full sentence from these two lines. */}
           <h1 className="masthead__title" aria-label={meta.titleLines.join(" ")}>
             {meta.titleLines.map((line, i) => (
               <span className="masthead__title-line" key={line} aria-hidden="true">
@@ -174,9 +168,7 @@ export function Masthead() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Intro                                                               */
-/* ------------------------------------------------------------------ */
+/* Intro */
 
 export function ArticleIntro() {
   return (
@@ -196,9 +188,7 @@ export function ArticleIntro() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Statement (sticky)                                                  */
-/* ------------------------------------------------------------------ */
+/* Statement (sticky) */
 
 export function Statement() {
   return (

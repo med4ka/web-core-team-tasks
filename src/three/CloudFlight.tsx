@@ -1,3 +1,5 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -27,8 +29,8 @@ type CloudDatum = {
 type Band = "background" | "foreground";
 
 /**
- * Generator acuan: deret awan tersebar di sumbu Y sepanjang band, dengan
- * jitter per indeks. Angka & sebaran sama dengan sumber (ea()).
+ * Cloud generator: rows spread along the Y axis across the band, with a
+ * per-index jitter.
  */
 function makeClouds(seed: number, count: number, band: Band): CloudDatum[] {
   let s = seed >>> 0;
@@ -219,7 +221,7 @@ function SkyPlane() {
   );
 }
 
-/** Kamera turun mengikuti scroll. worldCurrent = scrollY/vh (satuan layar). */
+/** Camera descends with scroll. worldCurrent = scrollY/vh (screen units). */
 function FlightCamera() {
   const { camera } = useThree();
   const world = useRef(0);

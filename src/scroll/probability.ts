@@ -1,7 +1,8 @@
-// Driver probabilitas B5 — mengikuti `eR`/`eC` acuan:
-// isi batang kumulatif berurutan (bukan paralel), label muncul setelah
-// segmennya terisi, angka persen menghitung naik, takeaway menyusul.
-// Semua tulis ke CSS var di <html>, tanpa React state.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Probability driver: cumulative bar fill runs sequentially (not in parallel);
+// a label appears once its segment fills, the percentage counts up, then the
+// takeaway follows. Everything writes CSS vars on <html>, no React state.
 
 import { clamp01, smoothstep } from "./props";
 
@@ -14,7 +15,7 @@ type Candidate = {
   el: HTMLElement;
 };
 
-/** Jendela progres bar (tweak `probability-sequence` acuan). */
+/** Bar progress window (tweak `probability-sequence`). */
 const BAR_IN = 0;
 const BAR_END = 0.42;
 const TAKEAWAY_IN = 0.48;
@@ -48,7 +49,7 @@ export function startProbability() {
 
   const valueEls = candidates.map((c) => c.el.querySelector<HTMLElement>("[data-probability-value]"));
 
-  /* Lebar segmen: acuan memakai `share` di desktop, `drawn` di bawah 900px. */
+  /* Segment width: `share` on desktop, `drawn` below 900px. */
   const columnShares = () => {
     const compact = window.innerWidth < 900;
     return candidates.map((c) => (compact ? c.drawn : c.share));
@@ -63,7 +64,7 @@ export function startProbability() {
     shares.forEach((s, i) => root.style.setProperty(`--probability-col-${i}`, `${(100 * s).toFixed(2)}fr`));
   };
 
-  /* Cache tulis terakhir supaya tidak membanjiri style per frame. */
+  /* Cache the last write so style is not flooded every frame. */
   const lastFill = candidates.map(() => -1);
   const lastValueIn = candidates.map(() => -1);
   const lastLabel = candidates.map(() => -1);
@@ -124,7 +125,7 @@ export function startProbability() {
 
     for (let i = 0; i < candidates.length; i += 1) {
       const share = Math.max(shares[i], 0.001);
-      /* Isi kumulatif: segmen ke-i baru mulai setelah sebelumnya selesai. */
+      /* Cumulative fill: segment i starts only after the previous one finishes. */
       const fill = reduce ? 1 : clamp01((gate - cursor) / share);
       cursor += share;
 

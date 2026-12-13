@@ -1,16 +1,16 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Pecah teks jadi <span class="scroll-reveal-word">. Tiap kata diukur sendiri
- * oleh ScrollReveal: opacity + blur dihitung per kata, persis acuan.
- * boxedWord: kata (tanpa tanda baca) yang dibungkus kotak kuning.
+ * Split text into <span class="scroll-reveal-word">. Each word is measured
+ * separately by ScrollReveal: opacity + blur are computed per word.
+ * boxedWord: the word (without punctuation) wrapped in a yellow box.
  *
- * Spasi ditaruh DI LUAR span. Di acuan spasi ada di dalam span, tapi metrik
- * Fraunces beda dari fsKim: kalau spasi di dalam, satu baris hilang di
- * beberapa paragraf dan total tinggi halaman melorot ~466px (20026 vs 20492).
- * Dengan spasi di luar, total 20517 (selisih +25, masih dalam toleransi ±30).
- *
- * Referensi sumber: _reference/live-chunks/2db3-pnvfp4wo.js @925300.
+ * Spaces sit OUTSIDE the span. With the space inside, the Fraunces metrics
+ * differ from the source font: one line disappears in some paragraphs and the
+ * page height drops ~466px. With spaces outside, total height stays within the
+ * ±30 tolerance.
  */
 export function splitWords(text: string, boxedWord?: string) {
   const words = text.trim().split(/\s+/);
@@ -47,8 +47,8 @@ type RevealProps = {
 };
 
 /**
- * Tulis opacity + blur per kata mengikuti acuan (bundle @924400):
- * wordInLine = indeks kata dalam baris (top ±2px), lalu
+ * Write opacity + blur per word:
+ * wordInLine = word index within its line (top ±2px), then
  * progress = (0.99vh - 4*wordInLine - top) / (0.99vh - 4*wordInLine - (0.75vh - wordInLine)).
  * ε 0.002, blur 7px, else filter none.
  */

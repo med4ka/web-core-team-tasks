@@ -1,7 +1,9 @@
-// Prop gantung B4: satu plane border (siluet warna, wobble 8 frame) di belakang
-// satu plane gambar berhalftone. Tiga pemakaian: koper & kontainer (statement),
-// penerjun (finale). Semua posisi dihitung per frame dari progress DOM,
-// tanpa state React — pola sama dengan CloudFlight.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Hanging prop: one border plane (colored silhouette, 8-frame wobble) behind
+// one halftone image plane. Three uses: briefcase & container (statement),
+// skydiver (finale). All positions are computed per frame from DOM progress,
+// no React state — same pattern as CloudFlight.
 
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -24,7 +26,7 @@ const TINT: Record<Variant, string> = {
   skydiver: "#f94e2a",
 };
 
-/* Tweak acuan (q / M). Angka lurus dari bundle. */
+/* Wobble tweak (q / M). */
 const STATEMENT = {
   briefcase: { scale: 0.7, x: 0.025, y: 0.24, rotation: -4, sign: -1 },
   dumpster: { scale: 0.7, x: -0.03, y: -0.18, rotation: 4, sign: 1 },
@@ -63,8 +65,8 @@ const SKY = {
 
 const SKY_ASPECT = 896 / 1216;
 
-/* Acuan mematikan wobble + grain saat `prefers-reduced-motion` (`uHold 0`,
-   `uTime 0`). Klon melakukan hal yang sama lewat satu cek lazy. */
+/* Wobble + grain are disabled under `prefers-reduced-motion` (`uHold 0`,
+   `uTime 0`), via one lazy check. */
 let reduceCache: boolean | null = null;
 function reducedMotion() {
   if (reduceCache === null) {
@@ -73,9 +75,9 @@ function reducedMotion() {
   return reduceCache;
 }
 
-/* SVG data-URI tidak bisa diunggah langsung sebagai texture di Chrome headless
-   (`texSubImage2D: bad image data`). Rasterisasi ke kanvas dulu, baru upload —
-   kanvas sudah seukuran intrinsik jadi tidak ada re-upload/resize. */
+/* SVG data-URI cannot be uploaded directly as a texture in headless Chrome
+   (`texSubImage2D: bad image data`). Rasterize to a canvas first, then upload —
+   the canvas is already at intrinsic size, so there is no re-upload/resize. */
 function makeTexture(url: string, [width, height]: readonly [number, number]) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -133,9 +135,9 @@ export function HangingProp({ variant }: { variant: Variant }) {
   useFrame(({ clock }) => {
     const image = imageRef.current;
     const border = borderRef.current;
-    /* `ShaderMaterial` menyalin (clone) objek uniforms saat konstruksi, jadi
-       objek memo di atas bukan objek yang dibaca GPU. Semua tulis uniform di
-       bawah harus lewat material asli. */
+    /* `ShaderMaterial` clones the uniforms object on construction, so the memo
+       object above is not the one the GPU reads. Every uniform write below
+       must go through the real material. */
     const imageMaterial = imageMaterialRef.current;
     const borderMaterial = borderMaterialRef.current;
     if (!image || !border || !imageMaterial || !borderMaterial) return;
@@ -157,8 +159,8 @@ export function HangingProp({ variant }: { variant: Variant }) {
       const viewH = 2 * Math.tan((fov * Math.PI) / 360) * m;
       const viewW = viewH * (vw / vh);
       const fall = props.finale.fall;
-      /* `anchor.height` dalam px viewport; ukuran 3D harus dikonversi ke satuan
-         dunia (viewH / vh) — kalau tidak, quad-nya jadi puluhan kali layar. */
+      /* `anchor.height` is in viewport px; the 3D size must be converted to world
+         units (viewH / vh) — otherwise the quad becomes dozens of screens tall. */
       const pxToWorld = viewH / vh;
       const size3d = Math.max(anchor.height, 24) * pxToWorld * SKY.scale * (mobile ? 0.8 : 1);
 
@@ -209,12 +211,12 @@ export function HangingProp({ variant }: { variant: Variant }) {
     const offsetX = mobile ? MOBILE[variant].x : cfg.x;
     const offsetY = mobile ? MOBILE[variant].y : cfg.y;
 
-    /* Turun pelan: `a` memakai hampir seluruh rentang driver (0..0.92), bukan
-       dipotong di 16%. Easing ganda (driver + smoothstep) bikin awal & akhir
-       tetap lembut, tapi total jarak scroll untuk sampai anchor jadi ±5x. */
+    /* Slow descent: `a` uses almost the full driver range (0..0.92), not just
+       16%. Double easing (driver + smoothstep) keeps the ends soft, but total
+       scroll distance to reach the anchor grows ~5x. */
     const a = smoothstep(0, 0.92, progress);
-    /* Opacity tetap cepat: prop harus sudah kelihatan penuh saat mulai turun,
-       bukan hantu transparan sepanjang perjalanan. */
+    /* Opacity stays fast: the prop must be fully visible when it starts to fall,
+       not a ghost along the way. */
     const fade = smoothstep(0, 0.1, progress);
     const width = Math.min(
       viewH * scale,
@@ -260,7 +262,7 @@ export function HangingProp({ variant }: { variant: Variant }) {
       <planeGeometry args={[1, 1]} />
       {variant === "skydiver" && (
         <mesh renderOrder={3} frustumCulled={false} position={[-0.26, 0.14, -0.002]}>
-          {/* Plane dikali SKY_ASPECT saat render; rasio ini bikin blob bulat di layar. */}
+          {/* Plane is multiplied by SKY_ASPECT at render; this ratio keeps the blob round on screen. */}
           <planeGeometry args={[0.78, 0.62]} />
           <shaderMaterial
             ref={haloMaterialRef}
@@ -307,7 +309,7 @@ export function HangingProp({ variant }: { variant: Variant }) {
   );
 }
 
-/** Dua prop statement, dipasang di canvas foreground yang sama dengan awan. */
+/** The two statement props, mounted in the same foreground canvas as the clouds. */
 export function StatementProps() {
   return (
     <>

@@ -1,5 +1,7 @@
-// Driver pembukaan: satu loop rAF menulis variabel CSS masthead + HUD.
-// Rumus diambil dari acuan (bundle @1032694) supaya rasa reveal-nya sama.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Intro driver: one rAF loop writes the masthead and HUD CSS variables.
+// The reveal curve is ported so the feel matches the original.
 
 import { flight } from "./flight";
 
@@ -8,13 +10,13 @@ const band = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 const easeOut = (v: number) => 1 - Math.pow(1 - v, 3);
 
 export const story = {
-  /** progres pemuatan pembukaan 0..1 */
+  /** intro load progress 0..1 */
   load: 0,
 };
 
 let rampStart = 0;
 
-/** Dipanggil saat preloader selesai: mulai ramp 1450 ms. */
+/** Called when the preloader finishes: starts the 1450 ms ramp. */
 export function beginStory() {
   if (rampStart === 0) rampStart = performance.now();
 }
@@ -23,7 +25,7 @@ export function startStoryDriver() {
   const root = document.documentElement;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // tulis hanya kalau nilainya berubah, supaya idle tidak invalidasi style
+  // write only when the value changes, so idle frames do not invalidate style
   const cache: Record<string, string> = {};
   const put = (key: string, value: string) => {
     if (cache[key] === value) return;
@@ -83,7 +85,7 @@ export function startStoryDriver() {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     flight.progress = max > 0 ? clamp01((world * window.innerHeight) / max) : 0;
 
-    // jaring aman: kalau preloader tidak pernah memanggil beginStory
+    // safety net: in case the preloader never calls beginStory
     if (rampStart === 0 && now - mounted > 3500) rampStart = now;
 
     if (!lifted && (load >= 0.62 || now - mounted > 6000)) {
@@ -129,22 +131,22 @@ export function startStoryDriver() {
     const cover = clamp01(1 - gTop / vh);
     put("--ground-cover", cover.toFixed(4));
 
-    // Parallax gunung & awan. `--ground-cover` jenuh di 1 begitu kaki halaman
-    // mencapai atas viewport, jadi tidak bisa dipakai sebagai penggerak
-    // berkelanjutan. Di sini dipakai jarak tempuh penuh: dari puncak `.ground`
-    // menyentuh dasar viewport (p=0) sampai kakinya keluar layar (p=1).
+    // Mountain and cloud parallax. `--ground-cover` saturates at 1 once the page
+    // footer reaches the top of the viewport, so it cannot drive a continuous
+    // move. This uses full travel instead: from when the `.ground` peak touches
+    // the bottom of the viewport (p=0) until its foot leaves the screen (p=1).
     //
-    // Arah: halaman naik, jadi lapisan yang lebih jauh harus TERTINGGAL —
-    // diberi offset Y positif (turun). Puncak kanan lebih jauh dari kiri
-    // (60vw vs 54vw, ditarik -10vw), jadi bergerak lebih lambat: 0.062vh vs
-    // 0.105vh. Awan adalah lapisan terdekat: offset negatif supaya naik lebih
-    // cepat dari halaman, plus sedikit geser samping.
+    // Direction: the page moves up, so farther layers must lag — they get a
+    // positive Y offset (downward). The right peak is farther than the left
+    // (60vw vs 54vw, pulled -10vw), so it moves slower: 0.062vh vs 0.105vh. The
+    // clouds are the nearest layer: a negative offset makes them rise faster than
+    // the page, plus a small sideways shift.
     //
-    // PENTING: offset puncak DIBULATKAN ke piksel utuh. Titik halftone di aset
-    // adalah grid 4px yang nyaris 1:1 dengan layar; translate pecahan memaksa
-    // GPU meresample ulang layer dan bilinear itu menghapus saturasi titik
-    // (terukur sat 68 di aset -> 49 di render). Awan boleh pecahan — dia
-    // memang blur.
+    // IMPORTANT: peak offsets are rounded to whole pixels. The halftone dots in
+    // the asset form a 4px grid that is nearly 1:1 with the screen; a fractional
+    // translate forces the GPU to resample the layer, and that bilinear pass
+    // removes dot saturation (measured 68 in the asset -> 49 rendered). Clouds
+    // may use fractions — they are meant to be blurry.
     const span = vh + groundH;
     const p = reduce ? 0 : clamp01((vh - gTop) / Math.max(span, 1));
     put("--peak-l", `${Math.round(p * vh * 0.062)}px`);

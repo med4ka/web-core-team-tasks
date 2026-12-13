@@ -1,3 +1,5 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 /* Procedural spawn cards for the spectrum (no binary assets).
    Each entry renders as a data-URI SVG and is also reused as the halftone
    mask, so every shape is flat and alpha-tight. */

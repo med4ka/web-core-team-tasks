@@ -1,6 +1,7 @@
-// Shader paper stage B6 — kertas (lipat/kerut + potong) dan alat (pena/gunting).
-// Angka lurus dari bundle acuan (_reference/b6-paper-vert.txt, b6-paper-frag2.txt,
-// b6-tool-vert.txt, b6-tool-frag.txt).
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Paper-stage shaders — paper (fold/crumple + cut) and tools (pen/scissors).
+// Numbers and operation order are ported from the reference shaders.
 
 export const paperVertexShader = /* glsl */ `
   precision highp float;
@@ -98,7 +99,7 @@ export const paperFragmentShader = /* glsl */ `
     vec3 printInk = mix(posterized * 0.6, vec3(0.14, 0.145, 0.145), 0.14);
     vec3 color = mix(posterized, printInk, dotShape * 0.4);
     color += (hash(gl_FragCoord.xy + vec2(uTime * 0.35)) - 0.5) * 0.014;
-    // Warm tan shift: acuan lebih tan/oranye, klon sebelumnya condong sian.
+    // Warm tan shift: the source is more tan/orange, the previous build leaned cyan.
     color *= vec3(0.87, 0.657, 0.525);
 
     if (alpha < 0.02) {

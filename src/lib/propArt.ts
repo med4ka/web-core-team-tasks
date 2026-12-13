@@ -1,11 +1,13 @@
-﻿/* Cutout prosedural prop gantung (B4). SVG transparan — dipakai ganda:
-   sebagai gambar berhalftone DAN sebagai siluet border (alpha-nya di-shader).
-   Tidak ada aset biner; semuanya digambar di sini.
+﻿// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
 
-   Bingkai: quad prop di layar selalu 0.75 aspek (lebar 0.75×tinggi), sedangkan
-   PNG acuan punya margin transparan lebar sehingga isi terlihat hanya ±0.63
-   lebar dan ±0.94 tinggi quad. SVG di sini meniru margin itu: area isi dijaga
-   di x 115–505, y 24–776 dari kanvas 620×800. */
+/* Procedural hanging-prop cutouts. Transparent SVG used twice: as the
+   halftone image AND as the border silhouette (alpha is read by the shader).
+   No binary assets; everything is drawn here.
+
+   Frame: the on-screen prop quad is always 0.75 aspect (width 0.75×height),
+   while the source PNG has wide transparent margins so the content reads at
+   only ±0.63 width and ±0.94 quad height. The SVG here mimics that margin:
+   content is kept within x 115–505, y 24–776 of a 620×800 canvas. */
 
 const INK = "#1f2322";
 const PAPER = "#faf7f0";
@@ -22,7 +24,7 @@ const svg = (w: number, h: number, body: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`,
   )}`;
 
-/** Ukuran intrinsik per prop — dipakai untuk rasterisasi kanvas sebelum upload. */
+/** Intrinsic size per prop — used to rasterize the canvas before upload. */
 export const propArtSize = {
   briefcase: [620, 800],
   dumpster: [620, 800],
@@ -34,8 +36,8 @@ const CANOPY_RIGHT = 505;
 const CANOPY_CENTER = (CANOPY_LEFT + CANOPY_RIGHT) / 2; // 310
 const GORES = 5;
 
-/* Kanopi payung: kubah dalam (bukan tutup datar) dengan tepi bawah bergerigi
-   dan jahitan gore dari puncak ke lembah. Lebar isi 390 (x 115–505). */
+/* Umbrella canopy: domed inside (not a flat cap) with a scalloped lower edge
+   and gore seams from peak to valley. Content width 390 (x 115–505). */
 const canopy = (fill: string, shade: string, top: number, height: number) => {
   const bottom = top + height;
   const scallop = height * 0.17;
@@ -60,7 +62,7 @@ const canopy = (fill: string, shade: string, top: number, height: number) => {
   ${seams}`;
 };
 
-/* Tiga tali dari lembah kanopi ke titik gantung. */
+/* Three cords from the canopy valleys to the hang point. */
 const ropes = (top: number, height: number, left: [number, number], mid: [number, number], right: [number, number]) => {
   const bottom = top + height;
   const seg = (CANOPY_RIGHT - CANOPY_LEFT) / GORES;
@@ -71,7 +73,7 @@ const ropes = (top: number, height: number, left: [number, number], mid: [number
   <path d="M${valleys[2]} ${bottom} L ${right[0]} ${right[1]}" stroke="${INK}" stroke-width="5" fill="none"/>`;
 };
 
-/* Koin kuning tumpah ke bawah — dipakai koper. */
+/* Gold coins spilling downward — used by the briefcase. */
 const coins = (cx: number, cy: number) => {
   const drops: [number, number, number][] = [
     [-46, 0, 21],
@@ -99,8 +101,8 @@ const coins = (cx: number, cy: number) => {
   <g fill="${PAPER}" opacity=".5">${shine}</g>`;
 };
 
-/* Limba tapered: polyline + lebar per titik → satu path tertutup. Dipakai
-   penerjun supaya lengan/kaki menyempit ke pergelangan, bukan tabung. */
+/* Tapered limb: polyline + per-point width → one closed path. Used for the
+   skydiver so arms/legs narrow at the wrist/ankle instead of staying tubes. */
 const limb = (
   points: readonly (readonly [number, number])[],
   widths: readonly number[],
@@ -118,13 +120,13 @@ const limb = (
   return `M${edge(1).join(" L ")} L ${edge(-1).reverse().join(" L ")} Z`;
 };
 
-/* Penerjun freefall, pose arch dari depan-bawah. Digambar dua kali: lapis
-   tinta (union siluet, outline tebal) lalu lapis warna di atasnya — jadi
-   sambungan limba tidak memunculkan garis tinta di dalam badan.
+/* Freefall skydiver, arch pose seen from front-below. Drawn twice: an ink
+   layer (union silhouette, thick outline) then the color layer on top, so
+   limb joints do not show an ink line inside the body.
 
-   Prop ini tampil cuma ±170px tinggi di layar, jadi anatomi dijaga gemuk:
-   limba lebar, detail sedikit, tinta luar tipis. Kalau limba kurus, garis
-   tinta menelan isi warna dan sosoknya terbaca sebagai orang korek api. */
+   The prop renders only ~170px tall on screen, so the anatomy stays chunky:
+   wide limbs, few details, thin outer ink. Slim limbs let the ink swallow the
+   color and the figure reads as a stick person. */
 const skydiverFigure = (outline: boolean) => {
   const coat = outline ? INK : ORANGE;
   const deep = outline ? INK : ORANGE_DEEP;
@@ -167,7 +169,7 @@ const skydiverFigure = (outline: boolean) => {
 };
 
 export const propArt = {
-  /* koper terbuka dengan payung ungu, koin tumpah */
+  /* open briefcase with a purple umbrella, spilled coins */
   briefcase: svg(
     620,
     800,
@@ -187,7 +189,7 @@ export const propArt = {
      ${coins(316, 500)}`,
   ),
 
-  /* kontainer sampah menyala dengan payung oranye */
+  /* burning trash container with an orange umbrella */
   dumpster: svg(
     620,
     800,
@@ -208,13 +210,13 @@ export const propArt = {
      <circle cx="476" cy="738" r="17" fill="${INK}"/>`,
   ),
 
-  /* penerjun freefall memegang ponsel — dipakai dekat finale. Pose arch
-     dilihat dari depan; helm, harness, dua kaki menyempit ke boot. */
+  /* freefall skydiver holding a phone — used near the finale. Arch pose seen
+     from the front; helmet, harness, two legs tapering into boots. */
   skydiver: svg(
     896,
     1216,
-    /* Margin ~7% tiap sisi supaya siluet border (offset -0.03/-0.035, skala
-       1.075) tampil sebagai rim tipis, bukan bayangan ganda. */
+    /* ~7% margin per side so the border silhouette (offset -0.03/-0.035, scale
+       1.075) renders as a thin rim, not a double shadow. */
     `<g transform="translate(448 608) scale(0.86) translate(-448 -608)">
        ${skydiverFigure(true)}
        ${skydiverFigure(false)}

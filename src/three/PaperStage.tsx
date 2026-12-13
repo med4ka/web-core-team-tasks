@@ -1,7 +1,8 @@
-// Tahap kertas B6 — dua lembar kertas (kerut / potong) + dua alat (pena,
-// gunting). Angka & urutan operasi lurus dari bundle acuan
-// (_reference/b6-papersplit.txt). Tanpa state React: semua posisi dibaca dari
-// store DOM (src/scroll/paper.ts) di dalam useFrame.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Paper stage — two sheets (crumple / cut) + two tools (pen, scissors).
+// Numbers and operation order are ported. No React state: all positions come
+// from the DOM store (src/scroll/paper.ts) inside useFrame.
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -17,7 +18,7 @@ import { makeTexture, reducedMotion } from "./texture";
 import { paper } from "../scroll/paper";
 import { clamp01, smoothstep } from "../scroll/props";
 
-/* Tekstur kertas 1254² dipakai dua lembar — satu salinan saja. */
+/* 1254² paper texture shared by both sheets — a single copy. */
 let paperTexture: THREE.Texture | null = null;
 const getPaperTexture = () => {
   paperTexture ??= makeTexture(paperArt.paper, paperArtSize.paper);
@@ -51,8 +52,8 @@ export function PaperSheet({ index }: { index: number }) {
     [index],
   );
 
-  /* `ShaderMaterial` meng-clone uniforms saat konstruksi — semua tulis di
-     useFrame harus lewat material.uniforms, bukan objek memo ini. */
+  /* `ShaderMaterial` clones uniforms on construction — every write in
+     useFrame must go through material.uniforms, not this memo object. */
   const makeUniforms = (cutSide: number) => ({
     uTexture: { value: paperTex },
     uInkTexture: { value: paperTex },
@@ -70,7 +71,7 @@ export function PaperSheet({ index }: { index: number }) {
   const upperUniforms = useMemo(() => makeUniforms(1), [paperTex, sketchTex]);
   const lowerUniforms = useMemo(() => makeUniforms(-1), [paperTex, sketchTex]);
 
-  /* Kanvas tinta 768² per lembar, sama seperti acuan. */
+  /* Ink canvas 768² per sheet. */
   useEffect(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 768;
@@ -131,7 +132,7 @@ export function PaperSheet({ index }: { index: number }) {
     const O = R * (F / vw);
 
     const anim = paper.anims[index];
-    /* Kotak kertas di koordinat viewport, px. */
+    /* Sheet box in viewport coordinates, px. */
     const top = L * P - 0.5 * F;
     const left = sheet.centerX - 0.5 * F;
     const inside = (x: number, y: number) =>
@@ -298,20 +299,20 @@ type ToolConfig = {
   xOffset: number;
   yOffset: number;
   widthScale: number;
-  /** Rasio tinggi/lebar plane. Harus sama dengan rasio *berkas* tekstur, bukan
-      rasio bbox alfa: UV memetakan seluruh tekstur ke plane, jadi memakai rasio
-      bbox membuat gambar gepeng. Kedua aset alat berbentuk persegi (640x640 dan
-      600x600), jadi nilainya 1. Ukuran visual diatur lewat `widthScale`, yang
-      dikalikan fraksi bbox terhadap lebar berkas. */
+  /** Height/width ratio of the plane. Must match the *file* ratio, not the
+     alpha bbox: UVs map the whole texture onto the plane, so using the bbox
+     ratio squashes the image. Both tool assets are square (640x640 and
+     600x600), so the value is 1. Visual size is set by `widthScale`, which
+     multiplies the bbox fraction of the file width. */
   heightRatio: number;
   rotation: number;
   hoverScale: number;
-  /** Kekuatan butir halftone di atas warna asli (0 = PNG polos). */
+  /** Halftone grain strength over the original color (0 = plain PNG). */
   halftone: number;
-  /** Warna outline sebagai triplet sRGB mentah. Pipeline shader alat tidak
-      memakai `colorspace_fragment` (tint kertas dikunci di B8), jadi nilai
-      ditulis apa adanya ke framebuffer sRGB — jangan lewat `THREE.Color`,
-      yang mengonversi sRGB → linear dan membuat warnanya jadi gelap. */
+  /** Outline color as a raw sRGB triplet. The tool shader pipeline does not
+     use `colorspace_fragment`, so values are written as-is to the sRGB
+     framebuffer — do not route through `THREE.Color`, which converts
+     sRGB → linear and darkens the color. */
   outline: readonly [number, number, number];
 };
 
@@ -323,9 +324,9 @@ const TOOLS: ToolConfig[] = [
     size: paperArtSize.pen,
     xOffset: -0.32,
     yOffset: 0.08,
-    /* bbox alfa `pulpen.png` 495x314 di dalam 640x640: 0.773 lebar, 0.491
-       tinggi. Lebar terlihat = widthScale * 0.773 = 0.39 dari lebar kertas,
-       sama seperti pena SVG sebelumnya (yang memenuhi ~0.85 berkas). */
+    /* `pen.png` alpha bbox 495x314 inside 640x640: 0.773 width, 0.491
+       height. Visible width = widthScale * 0.773 = 0.39 of the paper width,
+       same as the previous SVG pen (which filled ~0.85 of the file). */
     widthScale: 0.505,
     heightRatio: 1,
     rotation: -0.14,
@@ -340,10 +341,10 @@ const TOOLS: ToolConfig[] = [
     size: paperArtSize.scissors,
     xOffset: 0.34,
     yOffset: 0.1,
-    /* bbox alfa `gunting.png` 364x600 di dalam 600x600: 0.607 lebar, 1.0
-       tinggi. Lebar terlihat = 0.362 * 0.607 = 0.22 dari lebar kertas.
-       Benda tegak, jadi lebar lebih kecil dari pensil menyilang sebelumnya
-       (0.34) tetapi tinggi visualnya setara. */
+    /* `scissors.png` alpha bbox 364x600 inside 600x600: 0.607 width, 1.0
+       height. Visible width = 0.362 * 0.607 = 0.22 of the paper width. The
+       object stands upright, so it is narrower than the crossed pen (0.34)
+       but visually as tall. */
     widthScale: 0.362,
     heightRatio: 1,
     rotation: 0.1,
@@ -365,9 +366,9 @@ export function PaperTool({ config }: { config: ToolConfig }) {
   const uniforms = useMemo(
     () => ({
       uTexture: { value: texture },
-      // Vector3 = nilai sRGB mentah 0..1, tanpa konversi ColorManagement.
-      // `new THREE.Color(0x…)` akan mengubah sRGB → linear dan warna outline
-      // jadi gelap karena shader alat tidak memakai `colorspace_fragment`.
+      // Vector3 = raw sRGB 0..1, no ColorManagement conversion.
+      // `new THREE.Color(0x…)` would convert sRGB → linear and darken the outline
+      // because the tool shader does not use `colorspace_fragment`.
       uColor: {
         value: new THREE.Vector3(
           config.outline[0] / 255,
@@ -376,10 +377,10 @@ export function PaperTool({ config }: { config: ToolConfig }) {
         ),
       },
       uOutline: { value: 1 },
-      /* Butir cetak di atas warna asli. Nilainya per-alat karena `gunting.png`
-         praktis netral (sat 1) sehingga butir gelap lebih terasa, sedangkan
-         `pulpen.png` kuning-emas (sat 31) butuh dosis lebih ringan agar
-         emasnya tidak jadi cokelat. */
+      /* Print grain over the original color. The value is per tool because
+         `scissors.png` is nearly neutral (sat 1), so dark grain reads stronger,
+         while `pen.png` is gold (sat 31) and needs a lighter dose so the gold
+         does not turn brown. */
       uHalftone: { value: config.halftone },
       uOpacity: { value: 0 },
       uTime: { value: 0 },
@@ -403,8 +404,8 @@ export function PaperTool({ config }: { config: ToolConfig }) {
     const visibleWidth = W * (vw / vh);
     const P = Math.max(vh, 1);
 
-    /* Acuan memakai `worldCurrent * viewportHeight`; kamera klon
-       `y = 18 - 28 * worldCurrent`, jadi balik dari posisi kamera. */
+    /* The camera is `y = 18 - 28 * worldCurrent`, so derive the world scale
+       back from the camera position. */
     const E = ((18 - persp.position.y) / 28) * P;
     const anchorX = sheet.centerX + sheet.width * config.xOffset;
     const anchorY = sheet.centerY - E + sheet.height * config.yOffset;
@@ -482,7 +483,7 @@ export function PaperTool({ config }: { config: ToolConfig }) {
   );
 }
 
-/** Dua lembar kertas + dua alat, dipasang di canvas foreground. */
+/** Two paper sheets + two tools, mounted in the foreground canvas. */
 export function PaperStage() {
   return (
     <>

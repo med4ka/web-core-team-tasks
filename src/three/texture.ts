@@ -1,10 +1,12 @@
-// Helper tekstur bersama B4/B6.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Shared texture helpers.
 
 import * as THREE from "three";
 
-/* SVG data-URI tidak bisa diunggah langsung sebagai texture di Chrome headless
-   (`texSubImage2D: bad image data`). Rasterisasi ke kanvas dulu, baru upload —
-   kanvas sudah seukuran intrinsik jadi tidak ada re-upload/resize. */
+/* SVG data-URI cannot be uploaded directly as a texture in headless Chrome
+   (`texSubImage2D: bad image data`). Rasterize to a canvas first, then upload —
+   the canvas is already at intrinsic size, so there is no re-upload/resize. */
 export function makeTexture(url: string, [width, height]: readonly [number, number]) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -27,7 +29,7 @@ export function makeTexture(url: string, [width, height]: readonly [number, numb
 
 let reduceCache: boolean | null = null;
 
-/** Acuan mematikan wobble + grain saat `prefers-reduced-motion`. */
+/** Disables wobble + grain under `prefers-reduced-motion`. */
 export function reducedMotion() {
   if (reduceCache === null) {
     reduceCache = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

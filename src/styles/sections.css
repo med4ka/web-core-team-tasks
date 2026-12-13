@@ -1,11 +1,9 @@
-﻿/* ==========================================================================
-   Sections
-   ========================================================================== */
+﻿/* Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits. */
 
-/* --------------------------------------------------------------------------
-   Word reveal â€” per kata: opacity + blur ditulis JS (lihat lib/reveal.tsx),
-   rumus sama dengan acuan: 0.99vh - 4*wordInLine â†’ 0.75vh - wordInLine.
-   -------------------------------------------------------------------------- */
+/* Sections */
+
+/* Word reveal — per word: opacity + blur set by JS (see lib/reveal.tsx).
+   Same formula as the source: 0.99vh - 4*wordInLine → 0.75vh - wordInLine. */
 
 .scroll-reveal-word {
   display: inline-block;
@@ -28,9 +26,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Page shell
-   -------------------------------------------------------------------------- */
+/* Page shell */
 
 .page-shell {
   position: relative;
@@ -46,9 +42,7 @@
   padding: 0;
 }
 
-/* --------------------------------------------------------------------------
-   Preloader
-   -------------------------------------------------------------------------- */
+/* Preloader */
 
 .preloader {
   position: fixed;
@@ -129,9 +123,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Flight canvas + HUD
-   -------------------------------------------------------------------------- */
+/* Flight canvas + HUD */
 
 .flight-canvas {
   position: fixed;
@@ -208,8 +200,8 @@
   letter-spacing: 0.02em;
   line-height: 0.9;
   display: block;
-  /* Ikut membalik seperti nilai HUD: di atas gunung gelap label harus terang,
-     di atas kertas harus ink pudar. */
+  /* Flips with the HUD values: over the dark mountain the label must be light,
+     over paper it must be faded ink. */
 
   /* Solid --ink, not --ink-muted at 58%: the sunset stops are light enough
      that any alpha reduction drops the label under 4.5:1 (muted @0.58 measured
@@ -308,9 +300,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Masthead
-   -------------------------------------------------------------------------- */
+/* Masthead */
 
 .masthead {
   position: relative;
@@ -353,9 +343,9 @@
   will-change: opacity, filter, transform;
 }
 
-/* Monogram N, bukan dua segitiga. Saat disentuh/dekat, monogram berubah
-   oranye dan sedikit blur — satu-satunya elemen merek di masthead, jadi
-   interaksinya harus terasa. */
+/* Monogram N, not two triangles. On touch/hover it turns orange and blurs
+   slightly — the only brand element in the masthead, so the interaction
+   must feel intentional. */
 .masthead__mark {
   display: block;
   font-family: var(--font-heading);
@@ -396,8 +386,8 @@
   padding-bottom: var(--space-h-sm);
 }
 
-/* Judul: satu teks solid, tanpa masker/salinan/blend. Ia sudah berada di atas
-   semua awan karena `.masthead` (z5) > `.flight-canvas--foreground` (z4). */
+/* Title: one solid text, no mask/copy/blend. It already sits above every
+   cloud because `.masthead` (z5) > `.flight-canvas--foreground` (z4). */
 .masthead__title {
   position: relative;
   inset-block-start: -0.22em;
@@ -474,9 +464,7 @@
   height: 65svh;
 }
 
-/* --------------------------------------------------------------------------
-   Intro
-   -------------------------------------------------------------------------- */
+/* Intro */
 
 .article-intro {
   position: relative;
@@ -510,9 +498,7 @@
   color: var(--ink);
 }
 
-/* --------------------------------------------------------------------------
-   Statement (sticky)
-   -------------------------------------------------------------------------- */
+/* Statement (sticky) */
 
 .statement {
   position: relative;
@@ -554,7 +540,7 @@
   justify-self: end;
   text-align: right;
   color: var(--accent);
-  /* Ekstrusi tipis: 8 lapis bayangan oranye gelap + satu lapis ink. */
+  /* Thin extrusion: 8 layers of dark orange shadow + one ink layer. */
   text-shadow:
     0.012em 0.013em 0 #b23c26,
     0.024em 0.026em 0 #a93a25,
@@ -614,17 +600,15 @@
   --tag-in: var(--statement-tag-b, 0);
 }
 
-/* --------------------------------------------------------------------------
-   Generic article block
-   -------------------------------------------------------------------------- */
+/* Generic article block */
 
 .article-block {
   position: relative;
   z-index: 6;
   max-width: calc(var(--container-text) + var(--space-h-md) * 2);
   margin: 0 auto;
-  /* --block-trim: Indonesian copy wraps longer than the ref's English, so every
-     block's bottom is pulled up to keep total scroll height at 20488 Â± 30. */
+  /* --block-trim: Indonesian copy wraps longer than the English source, so
+     every block's bottom is pulled up to keep total scroll height at 20488 ± 30. */
   --block-trim: 22px;
   padding: clamp(5rem, 14svh, 9rem) var(--space-h-md)
     calc(clamp(6rem, 18svh, 12rem) - var(--block-trim));
@@ -783,9 +767,7 @@
   font-weight: 700;
 }
 
-/* --------------------------------------------------------------------------
-   Finale (sticky, high altitude)
-   -------------------------------------------------------------------------- */
+/* Finale (sticky, high altitude) */
 
 .finale {
   position: relative;
@@ -825,9 +807,7 @@
   text-wrap: balance;
 }
 
-/* --------------------------------------------------------------------------
-   Imagination chart
-   -------------------------------------------------------------------------- */
+/* Imagination chart */
 
 .imagination-chart {
   position: relative;
@@ -1020,9 +1000,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Probability
-   -------------------------------------------------------------------------- */
+/* Probability */
 
 .probability {
   position: relative;
@@ -1140,7 +1118,8 @@
   transition: background-color 0.3s var(--ease-brand);
 }
 
-/* Pembatas segmen: acuan pakai mesh `A × 1.28E` di tepi isi tiap segmen. */
+/* Segment divider: the source uses a mesh `A × 1.28E` at the content edge of
+   each segment. */
 .probability__candidate::after {
   content: "";
   position: absolute;
@@ -1154,7 +1133,7 @@
   pointer-events: none;
 }
 
-/* Segmen aktif: acuan `a = 1 + .11*d - g*(1-d)*.05`, warna lerp ke #C9CFD4. */
+/* Active segment: source `a = 1 + .11*d - g*(1-d)*.05`, color lerps to #C9CFD4. */
 .probability[data-probability-active] .probability__candidate:not([data-probability-on]) {
   --candidate-grow: 0.95;
   --candidate-seg: color-mix(in srgb, var(--seg) 58%, #c9cfd4);
@@ -1233,9 +1212,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Prompt split
-   -------------------------------------------------------------------------- */
+/* Prompt split */
 
 .prompt-split {
   position: relative;
@@ -1297,8 +1274,8 @@
   rotate: 1.5deg;
 }
 
-/* Teks sumber untuk aksara acuan (di klon dipakai sebagai teks tersembunyi,
-   headline sesungguhnya dirender DOM di bawah). */
+/* Source text for the reference glyphs (used here as hidden text; the real
+   headline is rendered in the DOM below). */
 .prompt-split__font-source {
   position: absolute;
   width: 1px;
@@ -1382,9 +1359,7 @@
   right: -2%;
 }
 
-/* --------------------------------------------------------------------------
-   Principle sticky
-   -------------------------------------------------------------------------- */
+/* Principle sticky */
 
 .loewy-maya {
   position: relative;
@@ -1518,23 +1493,23 @@
   pointer-events: none;
 }
 
-/* Bust tidak lagi memakai bayangan jatuh: drop-shadow kartu melebar ~22px
-   melewati tepi siluet dan terbaca sebagai latar di belakang potret.
-   Pengganti outline adalah ring kuning seragam di `img` (lihat di bawah),
-   dan itu satu-satunya filter/drop-shadow di rantai ini. */
+/* The bust no longer uses a drop shadow: the card drop-shadow spread ~22px
+   past the silhouette edge and read as a background behind the portrait.
+   The replacement outline is a uniform yellow ring on `img` (see below), and
+   it is the only filter/drop-shadow in this chain. */
 .loewy-maya__card--bust {
   filter: none;
 }
 
-/* Dulu di sini ada halo ::before: var(--yellow) dengan mask alpha ortu.png
-   lalu scale(1.04). Karena diskalakan dari titik tengah, tebalnya tidak
-   seragam (1-7px tergantung arah). Halo itu dihapus; outline sekarang
-   memakai drop-shadow offset 3px di 4 arah pada `img`, jadi tebalnya sama
-   di semua sisi. */
+/* This used to hold a ::before halo: var(--yellow) with an ortu.png alpha
+   mask, then scale(1.04). Scaled from the center, its thickness was uneven
+   (1-7px depending on direction). The halo is gone; the outline now uses
+   3px offset drop-shadows in 4 directions on `img`, so thickness is even on
+   all sides. */
 
-/* Grain titik ink: bagian dari tekstur screenprint. Mask-nya harus ikut
-   alpha bust, kalau tidak butir menggantung di area transparan. Skala 1
-   supaya mask-nya persis menutupi siluet seperti `img`. */
+/* Ink dot grain: part of the screenprint texture. The mask must follow the
+   bust alpha, otherwise dots hang in transparent areas. Scale 1 so the mask
+   exactly covers the silhouette like `img`. */
 .loewy-maya__card--bust::after {
   content: "";
   position: absolute;
@@ -1567,9 +1542,9 @@
     drop-shadow(0 -3px 0 var(--portrait-ring));
 }
 
-/* Halftone bust: kisi titik tetap, tapi mask alpha ortu.png dipulihkan
-   (sebelumnya dimatikan dengan `mask-image: none !important`, jadi titik
-   melukis seluruh persegi kartu). Ukuran mask = ukuran kotak gambar. */
+/* Halftone bust: fixed dot grid, but the ortu.png alpha mask is restored
+   (it was previously disabled with `mask-image: none !important`, so dots
+   painted the whole card square). Mask size = image box size. */
 .loewy-maya__card--bust .loewy-maya__card-halftone {
   -webkit-mask-image: url("/ortu.png");
   mask-image: url("/ortu.png");
@@ -1583,9 +1558,7 @@
   background-size: 4px 4px;
 }
 
-/* --------------------------------------------------------------------------
-   Spectrum
-   -------------------------------------------------------------------------- */
+/* Spectrum */
 
 .maya-spectrum {
   position: relative;
@@ -1918,9 +1891,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Closing
-   -------------------------------------------------------------------------- */
+/* Closing */
 
 /* Closing backdrop = SKY, not a dark panel. The section stays transparent so
    the fixed WebGL sky plane shows through; only the ink colour changes. The
@@ -1934,9 +1905,9 @@
   color: var(--ink);
 }
 
-/* PENAMBAL CELAH sudah tidak perlu: `.ground` kini memakai
-   `margin-top: calc(100svh - max(112vw, 100svh))` sehingga tepi atas
-   `.ground__terrain` bertemu tepat di dasar `.closing`. */
+/* GAP PATCH no longer needed: `.ground` now uses
+   `margin-top: calc(100svh - max(112vw, 100svh))` so the top edge of
+   `.ground__terrain` meets exactly at the base of `.closing`. */
 
 .closing__sticky {
   position: sticky;
@@ -2075,37 +2046,35 @@
   color: var(--canvas);
 }
 
-/* --------------------------------------------------------------------------
-   Ground / contact + footer
-   -------------------------------------------------------------------------- */
+/* Ground / contact + footer */
 
 .ground {
   position: relative;
   z-index: 7;
   height: max(112vw, 100svh);
-  /* Margin negatif harus PERSIS menutup sisa tinggi yang tidak dipakai.
-     `.ground__terrain` tingginya `100svh` dan menempel `bottom: 0`, sedangkan
-     `.ground` setinggi `max(112vw, 100svh)`. Di 1440x900: 1613 - 900 = 713px
-     kosong di atas terrain. Nilai lama `-26vw` (-374px) hanya menutup 374px,
-     sisa 339px jadi pita yang tidak dilukis terrain — terukur
-     `_shots/b91gapsample.mjs` + `b94gapstack.mjs`. Di pita itu yang tampak
-     bukan langit, tapi `.ground__clouds` (blob susu, karena terrain yang opak
-     tidak menutupinya) di atas warna halaman, lalu blob itu terpotong garis
-     lurus di tepi atas terrain. Itu "pita pucat" antara penutup dan gunung.
-     Dengan rumus ini tepi atas terrain bertemu tepat di dasar `.closing`,
-     jadi tidak ada pita sama sekali di semua lebar layar (mobile 390x844:
+  /* The negative margin must EXACTLY cover the unused height.
+     `.ground__terrain` is `100svh` tall and pinned to `bottom: 0`, while
+     `.ground` is `max(112vw, 100svh)` tall. At 1440x900: 1613 - 900 = 713px
+     empty above the terrain. The old `-26vw` (-374px) covered only 374px,
+     leaving 339px as a strip the terrain does not paint. There the visible
+     layer is not sky but `.ground__clouds` (milky blobs, since the opaque
+     terrain no longer covers them) over the page color, and those blobs get
+     cut by a straight line at the terrain's top edge. That is the "pale
+     band" between the closing section and the mountain.
+     With this formula the terrain's top edge meets exactly at the base of
+     `.closing`, so there is no band at any viewport width (mobile 390x844:
      max(437,844)=844 -> margin 0). */
   margin-top: calc(100svh - max(112vw, 100svh));
   pointer-events: none;
-  /* Klip BAWAH saja. Kaki puncak keluar dari panggung (kanan `bottom:
-     -15.556%`) dan dulu klip itu dipasang di `.ground__terrain`, yang ikut
-     memotong tepi ATAS: tinggi panggung `100svh` tapi kotak puncak = lebar
-     `vw` x rasio aset, jadi di jendela pendek/lebar puncak naik melewati tepi
-     atas dan terlihat dipangkas rata (`_shots/m11viewports.mjs`: +25.5px di
-     1440x800, +62.5px di 1440x768, +226.3px di 1920x900). Klip bawah cukup di
-     sini karena tepi bawah `.ground` = tepi bawah panggung; docH tidak
-     bertambah (terukur `_shots/m14combo.mjs`: 18781 tetap 18781 di 1440x800).
-     `overflow-x` tetap `visible`; samping sudah diklip `.page-shell`. */
+  /* Bottom clip only. The peak feet extend past the stage (right `bottom:
+     -15.556%`); this clip used to live on `.ground__terrain`, which also cut
+     the TOP edge: the stage is `100svh` tall but the peak box = `vw` × asset
+     ratio, so in a short/wide window the peak rises past the top edge and
+     looks flat-cut (+25.5px at 1440x800, +62.5px at 1440x768, +226.3px at
+     1920x900). The bottom clip belongs here because the bottom edge of
+     `.ground` = the stage's bottom edge; docH does not grow (18781 stays
+     18781 at 1440x800). `overflow-x` stays `visible`; the sides are already
+     clipped by `.page-shell`. */
   overflow-y: clip;
 }
 
@@ -2127,9 +2096,9 @@
     radial-gradient(30% 40% at 50% 78%, color-mix(in srgb, var(--sky-1) 30%, transparent) 0%, transparent 72%);
   filter: blur(2.5vw);
   will-change: transform;
-  /* Awan = lapisan terdekat, jadi bergerak paling cepat: `--cloud-y` negatif
-     (naik lebih cepat dari halaman) saat gunung `--peak-*` positif (tertinggal).
-     Ditulis `src/scroll/story.ts`; tanpa JS tetap 0. */
+  /* Clouds are the nearest layer, so they move fastest: `--cloud-y` negative
+     (rises faster than the page) while the mountain `--peak-*` is positive
+     (lags behind). Written by `src/scroll/story.ts`; stays 0 without JS. */
   transform: translate3d(var(--cloud-x, 0px), var(--cloud-y, 0px), 0);
 }
 
@@ -2145,11 +2114,11 @@
   mask-image: linear-gradient(to bottom, transparent 0px, black 300px);
 }
 
-/* Panggung gunung. Dulu tekstur halftone ditempel sebagai tile 512px lalu
-   dipotong `clip-path: polygon()` berpersen — hasilnya tepi lurus bersudut dan
-   harus ditambal garis horizon oranye 3px. Sekarang panggung hanya wadah:
-   siluetnya berasal dari alpha aset foto yang sudah dibakar
-   (`tools/halftone-mountain.mjs`), jadi tidak ada garis lurus maupun stroke. */
+/* Mountain stage. The halftone texture used to be tiled at 512px and cut
+   with a percentage `clip-path: polygon()`, which produced straight angled
+   edges and needed a 3px orange horizon line patch. Now the stage is only a
+   container: the silhouette comes from the alpha of the baked photo asset
+   (`tools/halftone-mountain.mjs`), so there is no straight line or stroke. */
 .ground__terrain {
   position: absolute;
   left: -2vw;
@@ -2158,54 +2127,54 @@
   height: 100svh;
   width: 104vw;
   pointer-events: none;
-  /* BUKAN `overflow: hidden`. Klip di sini memotong KEDUA tepi, dan tepi atas
-     itulah yang tidak boleh dipotong: tinggi panggung `100svh` sementara kotak
-     puncak = lebar `vw` x rasio aset, jadi di jendela lebar/pendek puncak naik
-     lewat tepi atas panggung lalu terlihat rata — terukur
-     `_shots/m11viewports.mjs` (+226.3px di 1920x900, +62.5px di 1440x768).
-     Aset sendiri sudah bersih (baris opak pertama 48 / 121, `_shots/m07silhouette.mjs`).
-     Yang perlu diklip hanya kaki puncak di BAWAH, dan itu sekarang dipasang di
-     `.ground` (`overflow-y: clip`), yang tepi bawahnya = tepi bawah panggung.
-     Jadi docH tidak bertambah (dulu tanpa klip: 18781 -> 18958) — pita pucat
-     di bawah tidak kembali. Samping tetap aman: `.page-shell` sudah `clip`. */
+  /* NOT `overflow: hidden`. Clipping here cuts BOTH edges, and the top edge
+     is the one that must not be cut: the stage is `100svh` tall while the
+     peak box = `vw` × asset ratio, so in a wide/short window the peak rises
+     past the stage top and looks flat-cut (+226.3px at 1920x900, +62.5px at
+     1440x768). The asset itself is clean (first opaque row 48 / 121). Only
+     the peak feet at the BOTTOM need clipping, and that now lives on
+     `.ground` (`overflow-y: clip`), whose bottom edge = the stage bottom.
+     So docH does not grow (previously without the clip: 18781 -> 18958) —
+     the pale band below does not return. Sides stay safe: `.page-shell`
+     already clips. */
   overflow: visible;
 }
 
-/* Puncak halftone. DUA aset terpisah, masing-masing dibakar ke siluet acuan
-   (`tools/halftone-mountain.mjs`, varian `left`/`right`). Dulu satu aset dipakai
-   dua kali dengan skala+offset berbeda, dan itu mustahil: diukur, tidak ada satu
-   skala+geser yang pas untuk kedua sisi (rmse 145 kiri, 330 kanan).
-   Tidak ada `clip-path`, tidak ada `stroke`: tepi siluet murni dari alpha
-   titik, jadi tepinya organik dan berbutir.
+/* Halftone peaks. TWO separate assets, each baked to a reference silhouette
+   (`tools/halftone-mountain.mjs`, variants `left`/`right`). One asset used
+   twice with different scale+offset did not work: measured, no single
+   scale+shift fits both sides (rmse 145 left, 330 right).
+   No `clip-path`, no `stroke`: the silhouette edge comes purely from dot
+   alpha, so it stays organic and grainy.
 
-   Kotak di bawah = kotak bak (px pada 1440x900, koordinat HALAMAN) yang
-   dikonversi ke vw/% persis, supaya tidak ada skala tambahan.
-   Catatan: `.ground__terrain` mulai di `left: -2vw`, jadi koordinat terrain =
-   koordinat halaman + 2vw. Semua `left` di bawah sudah dikurangi 2vw itu
-   (mis. bak kiri -140px -> terrain -111.2px -> -7.722vw). Tanpa koreksi ini
-   seluruh siluet bergeser 29px ke kiri dari acuan. */
+   The boxes below are the tub boxes (px at 1440x900, PAGE coordinates)
+   converted exactly to vw/%, so there is no extra scale.
+   Note: `.ground__terrain` starts at `left: -2vw`, so terrain coordinates =
+   page coordinates + 2vw. Every `left` below already subtracts that 2vw
+   (e.g. left tub -140px -> terrain -111.2px -> -7.722vw). Without this
+   correction the whole silhouette shifts 29px left of the reference. */
 .ground__peak {
   position: absolute;
   background-size: 100% 100%;
   background-repeat: no-repeat;
   pointer-events: none;
-  /* Titik 4px harus tetap tajam walau kotak CSS tidak persis selebar aset.
-     Tanpa ini, skala 0.9995 memicu resample bilinear dan saturasi titik jatuh
-     dari 68 (aset) ke 49 (render). `pixelated` memaksa nearest-neighbour. */
+  /* 4px dots must stay crisp even when the CSS box is not exactly as wide as
+     the asset. Otherwise a 0.9995 scale triggers bilinear resampling and dot
+     saturation drops from 68 (asset) to 49 (render). `pixelated` forces
+     nearest-neighbour. */
   image-rendering: pixelated;
-  /* TIDAK ada mask fade. Sebelumnya kaki gunung di-fade ke transparan, dan
-     karena `.ground` tidak punya latar, yang muncul di baliknya adalah warna
-     halaman yang pucat — itulah pita putih susu selebar layar yang terbaca
-     sebagai "grey area". Aset foto sudah punya kaki gelap sendiri, jadi
-     biarkan mengalir sampai tepi bawah. */
+  /* NO mask fade. The mountain feet used to fade to transparent, and because
+     `.ground` has no background the pale page color showed through — that was
+     the full-width milky white band read as a "grey area". The photo asset
+     already has its own dark feet, so let it run to the bottom edge. */
   will-change: transform;
 }
 
-/* Bak: box [-140, 20, 930, 920] -> left -7.722vw (= -140px + 2vw terrain),
-   lebar 64.583vw (= 930px), bottom -4.444% (terrain 900px). Lebar dulu
-   48.611vw (700px) sehingga aset berhenti di x560 dan lembah tengah jadi
-   langit polos; sekarang kaki kiri menutup sampai x790 dan menumpuk di
-   bawah aset kanan (mulai x772). */
+/* Left tub: box [-140, 20, 930, 920] -> left -7.722vw (= -140px + 2vw terrain),
+   width 64.583vw (= 930px), bottom -4.444% (terrain 900px). The width used to
+   be 48.611vw (700px), so the asset stopped at x560 and the middle valley was
+   bare sky; now the left foot covers to x790 and overlaps the right asset
+   (which starts at x772). */
 .ground__peak--left {
   left: -7.722vw;
   width: 64.583vw;
@@ -2215,18 +2184,18 @@
   transform: translate3d(0, var(--peak-l, 0px), 0);
 }
 
-/* Bak: box [740, -60, 820, 1100] -> left 53.389vw (= 740px + 2vw terrain),
-   lebar 56.944vw, bottom -15.556%. Aset sudah dicerminkan saat dibakar, jadi
-   TIDAK ada `scaleX(-1)` di sini. */
+/* Right tub: box [740, -60, 820, 1100] -> left 53.389vw (= 740px + 2vw
+   terrain), width 56.944vw, bottom -15.556%. The asset is already mirrored
+   when baked, so there is NO `scaleX(-1)` here. */
 .ground__peak--right {
   left: 53.389vw;
   width: 56.944vw;
   bottom: -15.556%;
   aspect-ratio: 820 / 1100;
   background-image: url("/mountain-halftone-right.png");
-  /* Tidak ada filter: dulu `brightness(0.87) saturate(1.08)` dipasang sebagai
-     kompensasi manual, tapi aset kanan sekarang memakai medan nada acuan, jadi
-     filter itu justru membuatnya 13% terlalu gelap (lum 49 vs acuan 60). */
+  /* No filter: `brightness(0.87) saturate(1.08)` used to be a manual
+     compensation, but the right asset now uses the reference tone field, so
+     that filter would make it 13% too dark (lum 49 vs reference 60). */
   transform: translate3d(0, var(--peak-r, 0px), 0);
 }
 
@@ -2240,9 +2209,10 @@
   background: transparent;
 }
 
-/* Kabut pucat DI BELAKANG gunung. Acuan mengukur rgb(246,244,238) di lembah —
-   kertas hangat, bukan abu netral. Abu netral itulah yang dulu terbaca sebagai
-   "grey area". Karena duduk di belakang, titik halftone pekat tetap utuh. */
+/* Pale haze BEHIND the mountain. The reference measures rgb(246,244,238) in
+   the valley — warm paper, not neutral grey. Neutral grey is what used to
+   read as a "grey area". Because it sits behind, the dense halftone dots
+   stay intact. */
 .ground__haze {
   position: absolute;
   left: -10vw;
@@ -2257,11 +2227,11 @@
   filter: blur(1.4vw);
 }
 
-/* Pita gelap tipis di dasar. Acuan tidak punya pita rata: tekstur berbutir
-   tetap terlihat sampai baris terakhir ([88,85,56] sat 107 di y 840), hanya
-   meredup ~25%. Pita pekat 0.94 sebelumnya mematikan saturasi di 11% terbawah
-   (terukur: [16,17,10] sat 9, mencakup ~7% tile) dan menarik rata-rata
-   keseluruhan turun. Jadi: gradasi multiply tipis, bukan blok pekat. */
+/* Thin dark band at the base. The reference has no flat band: the grainy
+   texture stays visible down to the last row ([88,85,56] sat 107 at y 840),
+   only dimming ~25%. The old 0.94 flat band killed saturation in the bottom
+   11% (measured: [16,17,10] sat 9, covering ~7% of the tile) and pulled the
+   overall average down. So: a thin multiply gradient, not a solid block. */
 .ground__band {
   position: absolute;
   left: -1.389%;
@@ -2548,9 +2518,7 @@
   }
 }
 
-/* --------------------------------------------------------------------------
-   Responsive
-   -------------------------------------------------------------------------- */
+/* Responsive */
 
 @media (max-width: 991px) {
   .article-block__body,
@@ -2723,8 +2691,9 @@
     height: 112svh;
   }
 
-  /* Acuan: --space-horizontal-md turun ke 2.5em (≤767) / 1.125em (≤479).
-     Acuan juga menaruh section selebar viewport (page-shell tanpa padding). */
+  /* Source: --space-horizontal-md drops to 2.5em (≤767) / 1.125em (≤479).
+     The source also puts sections full viewport width (page-shell without
+     padding). */
   .probability {
     margin-inline: calc(-1 * var(--space-h-sm));
   }
@@ -2813,13 +2782,13 @@
     row-gap: clamp(2rem, 5svh, 3.5rem);
   }
 
-  /* Di mobile `.ground` tidak lagi `max(112vw, 100svh)`: tingginya mengikuti
-     isi (`min-height: max(56rem, 122svh)` = 1030px @390x844), sedangkan
-     `.ground__terrain` masih `height: 100svh` (844px) dan menempel `bottom: 0`.
-     Sisa 186px teratas `.ground` jadi tidak dilukis terrain — terukur
-     `_shots/b104mgap2.mjs`: dengan `.flight-canvas` disembunyikan strip itu
-     berubah jadi rgb(248,236,192) = latar halaman. Jadi terrain di mobile
-     harus setinggi induknya, bukan setinggi layar. */
+  /* On mobile `.ground` is no longer `max(112vw, 100svh)`: its height follows
+     content (`min-height: max(56rem, 122svh)` = 1030px @390x844), while
+     `.ground__terrain` is still `height: 100svh` (844px) pinned to `bottom: 0`.
+     The top 186px of `.ground` is then not painted by the terrain — with
+     `.flight-canvas` hidden that strip turns rgb(248,236,192) = page
+     background. So on mobile the terrain must be as tall as its parent, not
+     as tall as the screen. */
   .ground__terrain {
     height: 100%;
   }
@@ -2890,7 +2859,7 @@
     bottom: calc(var(--space-h-sm) + 0.25em);
   }
 
-  /* Acuan: --space-horizontal-md 1.125em di ≤479. */
+  /* Source: --space-horizontal-md 1.125em at ≤479. */
   .probability__sticky {
     padding-inline: 1.125rem;
   }

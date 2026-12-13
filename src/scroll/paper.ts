@@ -1,11 +1,12 @@
-// Store bersama B6 (paper stage) — ditulis driver DOM, dibaca useFrame.
-// Tanpa React state, pola sama dengan src/scroll/props.ts.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Shared paper-stage store: written by the DOM driver, read in useFrame. No React state.
 
 export type PaperMode = "crumple" | "cut";
 
 export type PaperSheet = {
   ready: boolean;
-  /** halaman absolut, px */
+  /** absolute page position, px */
   centerX: number;
   centerY: number;
   width: number;
@@ -28,7 +29,7 @@ export type PaperTool = {
   contactY: number;
   offsetX: number;
   offsetY: number;
-  /** posisi terhalus alat, px viewport (ditulis useFrame) */
+  /** smoothed tool position, viewport px (written by useFrame) */
   posX: number;
   posY: number;
   travel: number;
@@ -60,7 +61,7 @@ export const paper = {
   sheets: [sheet(), sheet()] as [PaperSheet, PaperSheet],
   anims: [anim(), anim()] as [PaperAnim, PaperAnim],
   tools: { pen: tool(), scissors: tool() },
-  /** penghitung klik/potong; tahap kertas bereaksi saat counter naik. */
+  /** click/cut counter; the paper stage reacts when it increments. */
   counters: [0, 0] as [number, number],
   modes: ["crumple", "crumple"] as [PaperMode, PaperMode],
 };

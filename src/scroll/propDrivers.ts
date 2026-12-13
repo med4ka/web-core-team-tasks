@@ -1,5 +1,7 @@
-// Driver DOM untuk prop gantung B4. Satu rAF per section menulis angka ke
-// objek bersama (src/scroll/props.ts) + variabel CSS tag; kanvas membacanya.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Hanging-prop DOM driver: one rAF per section writes numbers to the shared
+// object (src/scroll/props.ts) plus CSS tag vars; the canvas reads them.
 
 import { measureAnchor, props, smoothstep } from "./props";
 
@@ -88,9 +90,9 @@ export function startSkydiverProp() {
     const r = clamp(window.scrollY - section.offsetTop, 0, span);
     props.finale.fall = reduce ? 0 : r / span;
     measureAnchor(heading, props.anchors.skydiver);
-    /* `ready` juga jadi saklar render di kanvas. Rect heading tetap punya
-       ukuran walau jauh di luar layar, jadi skala 3D-nya bisa raksasa dan
-       menutupi section lain. Matikan bila finale tidak sedang terlihat. */
+    /* `ready` doubles as the canvas render switch. A heading rect still has size
+       far off-screen, so the 3D scale can grow huge and cover other sections.
+       Turn it off when the finale is not visible. */
     const box = heading.getBoundingClientRect();
     props.anchors.skydiver.ready =
       box.height > 0 && box.bottom > -400 && box.top < window.innerHeight + 400;

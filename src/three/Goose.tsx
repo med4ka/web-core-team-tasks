@@ -1,12 +1,14 @@
-// Angsa `design-flight` — tiga angsa raster (`public/Flying Swan.png`) melintas
-// saat scroll melewati section `.design-flight`, masing-masing dengan outline
-// warna di belakangnya (merah / oranye / kuning).
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// `design-flight` swans — three raster swans (`public/Flying Swan.png`) cross
+// while scroll passes the `.design-flight` section, each with its own colored
+// outline behind it (red / orange / yellow).
 //
-// Jendela terbang dihitung dari band section, bukan dari offset mentah:
-// mulai saat band masuk dari bawah, selesai saat band sudah lewat atas layar.
-// Tiap ekor punya `delay` + `span` sendiri dan hanya tampil saat `u` di dalam
-// (0,1) — jadi paruh tidak pernah nongol sebelum giliran dan tidak ada ekor
-// yang "nempel" setelah lintasannya habis.
+// The flight window comes from the section band, not from raw offsets: it
+// starts when the band enters from the bottom and ends when the band has left
+// the top. Each tail has its own `delay` + `span` and only shows while `u` is
+// inside (0,1), so no beak appears early and no tail sticks around after its
+// pass ends.
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -23,17 +25,17 @@ const SWAN_SRC = "/Flying Swan.png";
 const SWAN_SIZE = [736, 381] as const;
 const SWAN_ASPECT = SWAN_SIZE[1] / SWAN_SIZE[0];
 
-/* Batas isi (alpha > 0) di dalam tekstur, fraksi lebar bidang: 127/736 dan
-   580/736. Dipakai untuk memastikan bidang benar-benar keluar layar saat
-   masuk/keluar, karena sisa teksturnya transparan. */
+/* Content bounds (alpha > 0) inside the texture, as a fraction of plane
+   width: 127/736 and 580/736. Used to make sure the plane fully leaves the
+   screen on entry/exit, since the rest of the texture is transparent. */
 const CONTENT_LEFT = 127 / 736;
 const CONTENT_RIGHT = 580 / 736;
 
 type SwanCfg = {
   color: string;
-  /** 0..1 dari jendela: kapan ekor ini mulai melintas. */
+  /** 0..1 of the window: when this tail starts crossing. */
   delay: number;
-  /** porsi jendela untuk satu lintasan penuh. */
+  /** portion of the window for one full pass. */
   span: number;
   dx: number;
   dy: number;
@@ -41,7 +43,7 @@ type SwanCfg = {
   seed: number;
 };
 
-// Satu formasi: yang depan besar, dua di belakang lebih kecil.
+// One formation: the leader up front, two smaller ones behind.
 const SWANS: SwanCfg[] = [
   { color: "#e0503a", delay: 0.06, span: 0.62, dx: 0, dy: 0, size: 1, seed: 1.1 },
   { color: "#ef7038", delay: 0, span: 0.62, dx: -0.3, dy: -0.06, size: 0.64, seed: 3.7 },
@@ -74,19 +76,19 @@ function Swan({ cfg, texture, rect }: { cfg: SwanCfg; texture: THREE.Texture; re
     const W = P * (vw / vh);
     const { top, height } = rect.current ?? { top: 0, height: 1 };
 
-    /* Jendela lintasan = selama band benar-benar jadi fokus layar: mulai saat
-       tepi atas band menyentuh tengah viewport, habis saat tepi bawahnya tinggal
-       10% dari atas. Di luar itu angsa tidak dirender sama sekali — jadi tidak
-       ada paruh yang nongol di bagian teks sebelumnya. */
+    /* Flight window = while the band is actually the screen focus: starts when
+           the band top touches the middle of the viewport, ends when its bottom
+           edge is 10% from the top. Outside that the swans are not rendered at
+           all, so no beak shows up in the previous text section. */
     const vStart = top - 0.5 * vh;
     const vEnd = top + height - 0.1 * vh;
     const t = clamp((flight.y - vStart) / Math.max(vEnd - vStart, 1), 0, 1);
 
     const S = (vw <= 767 ? 0.42 : 0.3) * cfg.size;
     const w = W * S;
-    /* Pusat bidang bergerak dari kiri luar ke kanan luar. Batas dihitung dari
-       bbox isi tekstur (alpha > 0) + margin supaya tidak ada satu piksel pun
-       yang masih menempel di tepi layar saat ekor masuk/keluar. */
+    /* The plane center moves from off-screen left to off-screen right. Bounds
+           come from the texture content bbox (alpha > 0) plus a margin so not a
+           single pixel still touches the screen edge while a tail enters/exits. */
     const margin = 0.05;
     const cStart = -(0.5 + margin - (0.5 - CONTENT_RIGHT) * S);
     const cEnd = 0.5 + margin + (0.5 - CONTENT_LEFT) * S;
@@ -100,7 +102,7 @@ function Swan({ cfg, texture, rect }: { cfg: SwanCfg; texture: THREE.Texture; re
 
     g.visible = visible;
     if (calm) {
-      /* Redup gerak: formasi diam, hanya opacity yang berubah. */
+      /* Motion damping: the formation holds still, only opacity changes. */
       g.position.set(cfg.dx * W, camera.position.y - cfg.dy * P, 9.5);
       g.rotation.set(0, 0, 0);
       g.scale.set(w, SWAN_ASPECT * w, 1);
@@ -131,7 +133,7 @@ function Swan({ cfg, texture, rect }: { cfg: SwanCfg; texture: THREE.Texture; re
 
   return (
     <group ref={group} visible={false}>
-      {/* Outline warna di belakang angsa: cincin rata semua sisi dari dilation UV. */}
+      {/* Colored outline behind the swan: an even ring on all sides from UV dilation. */}
       <mesh renderOrder={12} frustumCulled={false} position={[0, 0, -0.01]} scale={1}>
         <planeGeometry args={[1, 1]} />
         <shaderMaterial

@@ -35,8 +35,7 @@ The three images above are not in the repository yet. Add them under `docs/` wit
 ## What's Deliberately Simplified
 
 - **No backend.** The contact form and the subscribe button in the footer card are front-end only: submitting the form sets a local "sent" state and nothing leaves the browser. No email service, no server. The email field relies on the browser's built-in `required` and `type="email"` checks.
-- **The mountain assets are baked offline, not generated at runtime.** `tools/halftone-mountain.mjs` rasterises the source photo into two halftone PNGs and writes them into `public/`. The page only ever loads the finished PNGs.
-- **That bake depends on unpublished reference material.** The script uses `_reference/shots/ref-12-100.png` as a low-frequency tone field and a silhouette profile. `_reference/` is excluded from this repository, so the script cannot run from a fresh clone as-is.
+- **The mountain assets are baked offline, not generated at runtime.** The two halftone PNGs are included in `public/`, and the page only ever loads the finished images. The silhouettes were traced from the original site's design.
 - **Several illustrations are drawn procedurally instead of sourced as photos.** Paper sheets, sketches, the briefcase, the dumpster, the parachutist, the chart icons, and the spectrum cards are SVG data URIs built in code.
 - **The essay copy is data, not code.** Brand, byline, and all prose live in `src/content/essay.ts`; nothing else hard-codes them, so the page can be re-pointed at different text without touching components.
 - **Reduced motion is handled as a static fallback.** Drivers check `prefers-reduced-motion` and jump to end states rather than playing shorter animations.
@@ -52,7 +51,6 @@ The three images above are not in the repository yet. Add them under `docs/` wit
 | Build | Vite 7, `@vitejs/plugin-react` |
 | Styling | Hand-written CSS in `src/styles`, driven by custom properties |
 | Type | Fraunces, Inter Tight, JetBrains Mono via Google Fonts |
-| Asset baking (dev only) | `puppeteer-core` driving a local Chrome install |
 
 ## Architecture
 
@@ -67,14 +65,14 @@ The render layers, back to front:
 | `.masthead` | 5 | Title block |
 | Text sections (`.article-intro`, `.article-block`, `.statement`, `.finale`, `.imagination-chart`, `.probability`, `.prompt-split`, `.closing`) | 6 | Prose and interactive text scenes |
 | `.ground` | 7 | Footer and the terrain stage |
-| `.loewy-maya` | 8 | Card fan and MAYA quote |
+| Card-fan layer | 8 | Card fan and quote |
 | `.altitude-hud` | 10 | Fixed altitude readout |
-| `.maya-spectrum` | 20 | Spectrum slider and spawned cards |
+| Spectrum layer | 20 | Spectrum slider and spawned cards |
 | `.preloader` | 100 | Intro cover |
 
 Both canvases are `position: fixed`, full viewport height, and `pointer-events: none`. They mount the same camera component, which reads `flight.y` from the story driver. The foreground canvas is where DOM anchors matter: `src/scroll/propDrivers.ts` measures the statement tags and the finale heading, and `src/three/HangingProp.tsx` converts those boxes into world positions inside `useFrame`.
 
-The halftone mountains are the only large binary art that is generated rather than drawn in code. `tools/halftone-mountain.mjs` finds the sky in the source photo, maps the photo's texture onto a measured silhouette profile column by column, and rasterises a halftone grid with a default cell pitch of 4 px into fixed-size canvases, producing `public/mountain-halftone.png` and `public/mountain-halftone-right.png`. CSS places them with exact `vw` and percentage boxes and sets `image-rendering: pixelated` so the dot grid stays crisp.
+The halftone mountains are the only large binary art that is not drawn in code: the baked PNGs `public/mountain-halftone.png` and `public/mountain-halftone-right.png` are included in the repository, and their silhouettes were traced from the original site's design. CSS places them with exact `vw` and percentage boxes and sets `image-rendering: pixelated` so the dot grid stays crisp.
 
 ## Browser Support and Performance
 
@@ -102,14 +100,7 @@ npm run preview    # serve the production build
 
 The dev server listens on port 5180, set in `vite.config.ts`. It is not a strict port, so Vite moves to the next free port if 5180 is taken.
 
-To regenerate the mountain PNGs, run the bake script with the same CLI arguments it defines:
-
-```bash
-node tools/halftone-mountain.mjs left 4
-node tools/halftone-mountain.mjs right 4
-```
-
-The first argument is the variant (`left` or `right`, default `left`) and the second is the halftone cell size in pixels (default `4`). Each run overwrites its output in `public/` and also writes preview crops into `_shots/b16/`. The script needs `puppeteer-core`, a local Chrome at the path hard-coded in `CHROME`, `public/mountain.png`, and `_reference/shots/ref-12-100.png`; that last file is not published, so the bake is a maintainer-only step. Individual tone constants can be overridden through environment variables such as `PL`, `PD`, `RAD`, `EDGE`, `LK0`, and `IK0`.
+The two baked halftone mountain PNGs are included in `public/`. There is no bake script in this repository, so nothing needs to be regenerated.
 
 ## Project Structure
 
@@ -117,10 +108,11 @@ The first argument is the variant (`left` or `right`, default `left`) and the se
 src/
   main.tsx                 React root; imports both stylesheets
   App.tsx                  Page composition and driver startup
+  sky.ts                   Sunset sky palette shared by the WebGL plane and CSS
   content/essay.ts         All essay copy and section text
   lib/
     reveal.tsx             Word splitting and per-word scroll reveal
-    cards.ts               Procedural SVG cards for the MAYA spectrum
+    cards.ts               Procedural SVG cards for the spectrum slider
     chartArt.ts            Procedural SVG icons for the chart
     paperArt.ts            Paper texture, sketches, tool image paths
     propArt.ts             Procedural SVG props (briefcase, dumpster, parachutist)
@@ -135,8 +127,8 @@ src/
   sections/
     Prologue.tsx           Preloader, altitude HUD, masthead, intro, statement
     Body.tsx               Pilots, finale, chart, probability, chapters, paper split
-    Epilogue.tsx           MAYA, spectrum, closing, footer
-    LoewyFan.tsx           Halftone card fan around the portrait
+    Epilogue.tsx           Principle section, spectrum, card fan, closing, footer
+    LoewyFan.tsx           Portrait fan of halftone artifact cards
   styles/
     global.css             Design tokens and base styles
     sections.css           All section layout, motion, and responsive rules
@@ -151,12 +143,9 @@ src/
     propShaders.ts         Prop, halo, and swan GLSL
     texture.ts             Shared texture helper and reduced-motion check
 
-tools/
-  halftone-mountain.mjs    Bakes the two mountain halftone PNGs with headless Chrome
-
 public/
   favicon.svg              Site icon
-  mountain.png             Source photo for the bake
+  mountain.png             Source photo, not loaded by the page
   mountain-halftone.png    Baked left massif
   mountain-halftone-right.png  Baked right massif
   ortu.png                 Portrait used by the card fan and its halftone masks
@@ -178,15 +167,30 @@ docs/                      README screenshots; add these three files
 
 ## Credits and Inspiration
 
-The visual and interaction direction is inspired by **Applied Imagination** by Pete Sena (https://applied-imagination.gpc.consulting/). That site is inspiration and a motion reference only; its markup, styles, and minified JavaScript are not part of this repository. The mechanism in several files was studied against the published bundle and rebuilt here: `src/lib/reveal.tsx`, `src/scroll/story.ts`, `src/scroll/probability.ts`, `src/scroll/props.ts`, `src/sections/LoewyFan.tsx`, `src/sections/Prologue.tsx`, `src/sections/Epilogue.tsx`, `src/styles/global.css`, `src/styles/sections.css`, `src/three/CloudFlight.tsx`, `src/three/cloudShaders.ts`, `src/three/HangingProp.tsx`, `src/three/PaperStage.tsx`, `src/three/paperShaders.ts`, `src/three/propShaders.ts`, `src/three/texture.ts`, `src/lib/paperArt.ts`, `src/lib/propArt.ts`, and `tools/halftone-mountain.mjs`.
+This is a study project. Its layout, motion, and several shader and animation techniques were adapted from the client code of **Applied Imagination** by Pete Sena (https://applied-imagination.gpc.consulting/), designed by The Resonance.
 
-The essay discusses the MAYA principle (most advanced yet acceptable) by Raymond Loewy; that is subject matter, not a borrowed asset.
+This project is not affiliated with, or endorsed by, the original authors. All rights to the original design, text, and assets remain with them.
 
-The written essay, the site structure, and the procedural artwork were produced for this project.
+The adaptation header (`Adapted from the client code of the Applied Imagination website ...`) appears at the top of 28 files in `src/`:
 
-AI-generated assets: [CONFIRM: which assets were generated with Gemini]
+- `src/three/` — `CloudFlight.tsx`, `cloudShaders.ts`, `cloudTexture.ts`, `Goose.tsx`, `HangingProp.tsx`, `paperShaders.ts`, `PaperStage.tsx`, `propShaders.ts`, `texture.ts`
+- `src/scroll/` — `flight.ts`, `paper.ts`, `paperDriver.ts`, `probability.ts`, `propDrivers.ts`, `props.ts`, `story.ts`
+- `src/lib/` — `cards.ts`, `chartArt.ts`, `paperArt.ts`, `propArt.ts`, `reveal.tsx`
+- `src/sections/` — `Body.tsx`, `Epilogue.tsx`, `LoewyFan.tsx`, `Prologue.tsx`
+- `src/styles/` — `global.css`, `sections.css`
+- `src/content/` — `essay.ts`
 
-License: [TO BE DECIDED]
+The layout, motion model, and shader/animation techniques follow the original site; the sunset palette, the B. J. Habibie section text, the portrait, and the build/deploy setup are original to this project.
+
+The rest of the essay copy follows the Applied Imagination source named in the adaptation header and should be treated as adapted, not original, unless confirmed otherwise.
+
+The portrait of B. J. Habibie is an illustration. This project is not affiliated with or endorsed by his family or any institution.
+
+Some source files and CSS classes keep legacy names from the original study and are left unchanged in code.
+
+AI-generated assets: [CONFIRM aliases for AI-generated assets]
+
+[License: TO BE DECIDED]
 
 ## Status
 
@@ -196,14 +200,13 @@ Working:
 - Word-by-word prose reveal with per-line measurement and blur.
 - Both WebGL canvases: sky, four cloud bands, camera descent, and foreground/background depth.
 - Statement props, parachutist, swan flight, and the paper stage with click-to-crumple and tool dragging.
-- Probability bars, chart draw-on, MAYA card fan, spectrum slider, and the footer mountain composition.
+- Probability bars, chart draw-on, card fan, spectrum slider, and the footer mountain composition.
 - Responsive layout and a static fallback under `prefers-reduced-motion`.
 
 Not done:
 
 - The contact form and newsletter button do not send anything; there is no backend.
 - No automated tests, no ESLint config, and no CI.
-- The mountain bake cannot be reproduced from a fresh clone because its reference frame lives in `_reference/`.
 - `public/portrait.jpg` is unreferenced and kept as-is.
 
 ---

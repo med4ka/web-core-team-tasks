@@ -1,7 +1,8 @@
-// Shader prop gantung B4 — dua plane per prop seperti acuan:
-// border (siluet warna, wobble 8 frame) di belakang, gambar berhalftone di depan.
-// Versi klon: atlas wobble acuan diganti wobble sinus terkuantisasi 8 frame.
-// -----------------------------------------------------------------------------
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Hanging-prop shaders — two planes per prop: border (colored silhouette,
+// 8-frame wobble) behind, halftone image in front.
+// The wobble atlas is replaced by an 8-frame quantized sine wobble.
 
 export const propVertexShader = /* glsl */ `
   varying vec2 vUv;
@@ -12,7 +13,7 @@ export const propVertexShader = /* glsl */ `
   }
 `;
 
-/** Border: alpha silhouette dari tekstur, diwarnai uColor, UV goyang per frame. */
+/** Border: alpha silhouette from the texture, tinted by uColor, UV wobble per frame. */
 export const propBorderFragmentShader = /* glsl */ `
   precision highp float;
 
@@ -37,7 +38,7 @@ export const propBorderFragmentShader = /* glsl */ `
   }
 `;
 
-/** Gambar: warna asli + titik halftone gelap di area pekat, alpha dihaluskan. */
+/** Image: original color + dark halftone dots in dense areas, alpha smoothed. */
 export const propImageFragmentShader = /* glsl */ `
   precision highp float;
 
@@ -80,10 +81,10 @@ export const propImageFragmentShader = /* glsl */ `
   }
 `;
 
-/* Angsa `design-flight` — ekstrak acuan `en` (border silhouette kuning) + `et`
-   (gambar halftone). Vertex pakai `propVertexShader` di atas. */
+/* Swans — border silhouette plus halftone image. Vertex uses
+   `propVertexShader` above. */
 
-/** Border: alpha silhouette diperluas 8 arah + jitter/pulse, diwarnai uColor. */
+/** Border: alpha silhouette dilated in 8 directions + jitter/pulse, tinted by uColor. */
 export const gooseBorderFragmentShader = /* glsl */ `
   precision highp float;
 
@@ -131,9 +132,9 @@ export const gooseBorderFragmentShader = /* glsl */ `
   }
 `;
 
-/* Halo B10 — blob warna kasar di belakang subjek. Satu shader untuk angsa
-   (kuning) dan penerjun (merah). Tepi digoyang 3 sinus sudut yang dikuantisasi
-   6 frame supaya terasa gambar tangan, bukan lingkaran vektor. */
+/* Halo — a soft color blob behind the subject. One shader for the swans
+   (yellow) and the skydiver (red). Edges are wobbled by 3 angular sines
+   quantized to 6 frames so it feels hand-drawn, not vector-perfect. */
 
 export const haloFragmentShader = /* glsl */ `
   precision highp float;
@@ -176,7 +177,7 @@ export const haloFragmentShader = /* glsl */ `
   }
 `;
 
-/** Gambar: posterize 6 + halftone dotSize 5.5, ink gelap. */
+/** Image: posterize 6 + halftone dotSize 5.5, dark ink. */
 export const gooseImageFragmentShader = /* glsl */ `
   precision highp float;
 

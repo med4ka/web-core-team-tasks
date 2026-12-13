@@ -1,11 +1,13 @@
-// Store progres prop gantung B4 — ditulis driver DOM (Statement/Finale),
-// dibaca useFrame di kanvas tiga. Tanpa React state biar tidak re-render.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Hanging-prop progress store, written by the DOM drivers (Statement/Finale)
+// and read in useFrame inside the three canvas. No React state, no re-renders.
 
 export type PropAnchor = {
-  /** pusat elemen, px viewport */
+  /** element center, viewport px */
   x: number;
   y: number;
-  /** tinggi elemen, px (dipakai skydiver buat skala) */
+  /** element height, px (used by the skydiver for scale) */
   height: number;
   ready: boolean;
 };
@@ -24,7 +26,7 @@ export const props = {
 
 export const clamp01 = (n: number) => Math.min(Math.max(n, 0), 1);
 
-/** smoothstep acuan: 0 di edge0, 1 di edge1. */
+/** smoothstep: 0 at edge0, 1 at edge1. */
 export const smoothstep = (edge0: number, edge1: number, x: number) => {
   if (edge0 === edge1) return x < edge0 ? 0 : 1;
   const t = clamp01((x - edge0) / (edge1 - edge0));

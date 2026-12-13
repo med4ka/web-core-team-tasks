@@ -1,3 +1,5 @@
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
 /* Procedural chart props (no binary assets). Each SVG doubles as the halftone
    mask, so shapes stay flat and alpha-tight. */
 

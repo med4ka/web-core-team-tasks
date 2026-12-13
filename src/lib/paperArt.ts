@@ -1,8 +1,11 @@
-/* Aset paper stage. Kertas + dua sketsa masih prosedural (SVG), sedangkan
-   dua alat memakai berkas PNG milik user di `public/`.
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
 
-   Catatan kompromi: acuan memakai foto kertas + sketsa PNG; klon menggambar
-   garis sendiri. Shader hanya butuh luminance sketsa, jadi latar putih. */
+/* Paper-stage assets. Paper and the two sketches are still procedural (SVG),
+   while the two tools use user PNG files in `public/`.
+
+   Tradeoff: the reference used a paper photo and PNG sketches; this rebuild
+   draws its own lines. The shader only needs sketch luminance, so the
+   background is white. */
 
 const INK = "#232424";
 const CREAM = "#f5f0e2";
@@ -14,7 +17,7 @@ const svg = (w: number, h: number, body: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`,
   )}`;
 
-/** Kertas catatan bergaris — quad 1:1, isi penuh (alpha 1). */
+/** Ruled note paper — 1:1 quad, fills the frame (alpha 1). */
 function notePaper() {
   let rules = "";
   for (let y = 132; y < 1254; y += 46) {
@@ -31,7 +34,7 @@ function notePaper() {
   )}`;
 }
 
-/** Sketsa "kulkas" ala peserta — persegi tinggi, slot atas, dua bulatan. */
+/** "Fridge" sketch in the participant style — tall rectangle, top slot, two dots. */
 function fridgeSketch() {
   return svg(
     3000,
@@ -53,7 +56,7 @@ function fridgeSketch() {
   );
 }
 
-/** Sketsa "cegah membusuk" — toples bertutup + botol kecil + glyph panah. */
+/** "Prevent spoilage" sketch — lidded jar, small bottle, arrow glyph. */
 function foodSketch() {
   return svg(
     3000,
@@ -84,16 +87,16 @@ export const paperArt = {
   paper: notePaper(),
   fridge: fridgeSketch(),
   food: foodSketch(),
-  /* Alat memakai berkas PNG milik user, bukan gambar prosedural. Warna asli
-     dipertahankan: `toolFragmentShader` hanya menambah butir halftone tipis
-     (`uHalftone`) dan cincin outline, tidak lagi memposterisasi. */
+  /* Tools use user PNG files, not procedural art. Original colors are kept:
+       `toolFragmentShader` only adds faint halftone grain (`uHalftone`) and an
+       outline ring; it no longer posterises. */
   pen: "/pulpen.png",
   scissors: "/gunting.png",
 } as const;
 
-/** Ukuran intrinsik — dipakai rasterisasi kanvas sebelum upload.
-    Untuk aset PNG nilainya harus sama dengan dimensi berkas asli, kalau tidak
-    `drawImage` akan menskalakan ulang dan butir halftone ikut melebur. */
+/** Intrinsic size — used to rasterize the canvas before upload.
+    For PNG assets it must equal the file dimensions, or `drawImage` rescales
+    and the halftone grain smears. */
 export const paperArtSize = {
   paper: [1254, 1254],
   fridge: [3000, 4000],

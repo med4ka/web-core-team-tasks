@@ -1,7 +1,7 @@
-// Cloud sprite shaders: port of the reference source (aVariation / treatment,
-// luminance posterisation, WHITE halftone dots, wipe reveal). Simplified: the
-// ground/load uniforms stay with neutral values so the logic is unchanged.
-// -----------------------------------------------------------------------------
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
+
+// Cloud sprite shaders: luminance posterisation, WHITE halftone dots, wipe reveal.
+// Simplified: the ground/load uniforms stay neutral so the logic is unchanged.
 
 // Sky plane. The five stops of the sunset palette (src/sky.ts) arrive as
 // uniforms, so the palette has one source of truth.

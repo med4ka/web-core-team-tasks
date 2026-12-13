@@ -1,7 +1,6 @@
-/* ==========================================================================
-   Design tokens — satu-satunya tempat untuk mengubah warna.
-   Palet "Dusk": identitas asli dipertahankan, suhu digeser sedikit lebih sejuk.
-   ========================================================================== */
+/* Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits. */
+
+/* Design tokens: the single place to change colors. Dusk palette. */
 
 :root {
   /* ---- ink & paper ---------------------------------------------------- */
@@ -18,7 +17,7 @@
   --yellow: #f2b02e;
   --light-yellow: #f8ecc0;
   --cool-blue: #8fb3c8;
-  --olive: #4e5533; /* punggung gunung dasar halaman (acuan ref-12 ≈ #4b4a2e) */
+  --olive: #4e5533; /* page base mountain back; source median #4b4a2e */
 
   /* ---- semantic ------------------------------------------------------- */
   --ink: var(--neutral-500);
@@ -50,7 +49,7 @@
   --font-body: "Inter Tight", -apple-system, "Segoe UI", Arial, sans-serif;
   --font-label: "JetBrains Mono", ui-monospace, "Courier New", monospace;
 
-  /* ---- type scale (em, mengikuti container font-size) ------------------ */
+  /* ---- type scale (em, relative to container font-size) ---------------- */
   --type-heading-4xl: 4.5em;
   --type-heading-3xl: 3.4em;
   --type-heading-2xl: 2.6em;

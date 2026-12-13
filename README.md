@@ -4,7 +4,7 @@
 
 Built as a Web Core Team task for GDGoC.
 
-Live demo: (https://web-core-team-tasks.vercel.app/)
+Live demo: https://web-core-team-tasks.vercel.app/
 
 Elevation is a single-page React site that carries one long-form essay through a sequence of scroll-linked scenes: a falling camera through a WebGL cloud field, halftone props that hang from the page, a paper stage you can crumple and cut, an animated probability chart, and a halftone mountain footer. There is no CMS, no backend, and no page router. The essay copy lives in one file, and the motion lives in small DOM drivers that write CSS custom properties and plain JavaScript state each frame.
 

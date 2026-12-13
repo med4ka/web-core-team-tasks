@@ -65,7 +65,7 @@
   background: radial-gradient(
     circle at 40% 38%,
     #fff 0%,
-    color-mix(in srgb, var(--sky-blue) 26%, #fff) 46%,
+    color-mix(in srgb, var(--cloud-tint) 78%, #fff) 46%,
     transparent 72%
   );
   filter: blur(24px);
@@ -143,9 +143,14 @@
 }
 
 .flight-canvas--background {
-  background:
-    linear-gradient(180deg, var(--sky-blue), transparent 76%),
-    var(--light-yellow);
+  background: linear-gradient(
+    180deg,
+    var(--sky-0) 0%,
+    var(--sky-1) 30%,
+    var(--sky-2) 60%,
+    var(--sky-3) 85%,
+    var(--sky-4) 100%
+  );
 }
 
 .flight-canvas--foreground {
@@ -205,10 +210,14 @@
   display: block;
   /* Ikut membalik seperti nilai HUD: di atas gunung gelap label harus terang,
      di atas kertas harus ink pudar. */
+
+  /* Solid --ink, not --ink-muted at 58%: the sunset stops are light enough
+     that any alpha reduction drops the label under 4.5:1 (muted @0.58 measured
+     2.53 on #6b7db3; solid ink measures 4.60). */
   color: color-mix(
     in srgb,
     var(--neutral-100) calc(var(--ground-cover, 0) * 100%),
-    var(--ink-muted)
+    var(--ink)
   );
   opacity: var(--elevation-label-opacity, 0);
 }
@@ -1374,7 +1383,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Loewy / MAYA sticky
+   Principle sticky
    -------------------------------------------------------------------------- */
 
 .loewy-maya {
@@ -1454,6 +1463,28 @@
   isolation: isolate;
 }
 
+/* Caption sits in the empty band under the fan. Absolutely positioned so the
+   portrait cell keeps its grid height (and the sticky scroll length) intact. */
+.loewy-maya__caption {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 0;
+  width: 100%;
+  margin: 0;
+  transform: translateX(-50%);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-wrap: balance;
+  /* Solid ink at 4.6:1 on the darkest sky stop. A 70% alpha mix measured
+     ~3.5:1, under the 4.5:1 floor for labels. */
+  color: var(--ink);
+}
+
 .loewy-maya__card {
   position: absolute;
   left: 0;
@@ -1521,17 +1552,19 @@
   opacity: 0.5;
 }
 
-/* Siluet final ada di `img` (alpha PNG). Outline kuning seragam 3px:
-   4 drop-shadow offset berlawanan arah, blur 0. Ini filter terakhir di
-   rantai, dan tidak ada drop-shadow lain di kartu/leluhurnya.
-   sepia/saturate dibuang (tint); grayscale + contrast + brightness tetap. */
+/* Final silhouette lives on `img` (alpha PNG). Outline: 4 drop-shadows with
+   opposite offsets, blur 0, so the thickness is even on every side. This is
+   the last filter in the chain and no other drop-shadow sits on the card or
+   its ancestors. sepia/saturate are dropped (tint); grayscale + contrast +
+   brightness stay. The ring colour is a token because yellow measured
+   1.1-2.1:1 against the sunset sky. */
 .loewy-maya__card--bust img {
   filter:
     grayscale(1) contrast(1.16) brightness(1.02)
-    drop-shadow(3px 0 0 var(--yellow))
-    drop-shadow(-3px 0 0 var(--yellow))
-    drop-shadow(0 3px 0 var(--yellow))
-    drop-shadow(0 -3px 0 var(--yellow));
+    drop-shadow(3px 0 0 var(--portrait-ring))
+    drop-shadow(-3px 0 0 var(--portrait-ring))
+    drop-shadow(0 3px 0 var(--portrait-ring))
+    drop-shadow(0 -3px 0 var(--portrait-ring));
 }
 
 /* Halftone bust: kisi titik tetap, tapi mask alpha ortu.png dipulihkan
@@ -1633,7 +1666,7 @@
   background: linear-gradient(
     90deg,
     var(--purple) 0%,
-    var(--sky-blue) 28%,
+    var(--cool-blue) 28%,
     var(--yellow) 55%,
     var(--orange) 76%,
     var(--accent) 100%
@@ -1889,18 +1922,10 @@
    Closing
    -------------------------------------------------------------------------- */
 
-/* Latar penutup = LANGIT, bukan panel gelap. Sebelumnya `background: var(--ink)`
-   = #1f2322 (panel hampir hitam) dengan teks krem — itu yang terbaca sebagai
-   "grey area" di belakang kalimat penutup. Acuan menaruh judul HITAM di atas
-   langit terang: `_shots/b87refink.mjs` mengukur piksel gelap 6.2% layar, rata-rata
-   rgb(9,9,9), membentang y 148..684 — tintanya hitam pekat, bukan krem.
-
-   Gradien ini berhenti di BIRU, bukan hangat seperti acuan. Sebabnya: langit
-   acuan menempel di viewport (ref-10-88 dan ref-11-94 identik per baris layar),
-   sedangkan klon punya gradien per-seksi. Ujung bawah `.ground__sky` tidak
-   terlihat (tertutup gunung), jadi patokan sambungan adalah warna ATAS-nya,
-   rgb(197 223 240). Kalau penutup berakhir hangat, sambungan closing->gunung
-   melompat hangat ke biru = pita dua warna. */
+/* Closing backdrop = SKY, not a dark panel. The section stays transparent so
+   the fixed WebGL sky plane shows through; only the ink colour changes. The
+   sky is now the sunset ramp from src/sky.ts, so the closing copy reads dark
+   ink on the warm horizon, and the join into `.ground` is seamless. */
 .closing {
   position: relative;
   z-index: 6;
@@ -1934,20 +1959,24 @@
   font-size: var(--type-label-sm);
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  /* Solid ink: an alpha mix over the sunset sky drops to ~2.7:1 at the top
+     stop, under the 4.5:1 floor for labels. */
+  color: var(--ink);
 }
 
 .closing__meta--foot {
   margin-top: clamp(0.5rem, 2svh, 1.5rem);
-  color: color-mix(in srgb, var(--ink) 44%, transparent);
+  color: var(--ink-muted);
 }
 
+/* Accent hues cannot reach 4.5:1 on the sunset sky (yellow tops out at ~2.1),
+   so the highlighted word uses the same ink instead. */
 .closing__meta span:last-child {
-  color: var(--yellow);
+  color: var(--ink);
 }
 
 .closing__meta--foot span:last-child {
-  color: var(--orange);
+  color: var(--ink);
 }
 
 .closing__heading {
@@ -1970,7 +1999,8 @@
   text-wrap: balance;
   font-size: var(--type-paragraph-lg);
   line-height: 1.35;
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  /* Solid ink: any alpha mix over the sunset sky lands under 4.5:1. */
+  color: var(--ink);
 }
 
 @supports (animation-timeline: view()) {
@@ -2087,15 +2117,14 @@
   height: 44vw;
   pointer-events: none;
   opacity: 0.9;
-  /* `--sky` tidak pernah didefinisikan di global.css, jadi tiga dari lima
-     gradasi ini diam-diam gugur ke `transparent` dan yang tersisa cuma dua
-     bercak. Pakai `--sky-blue` yang memang ada. */
+  /* Sunset cloud blobs: near-white, warmed toward --cloud-tint so they do not
+     read cool against the orange sky. */
   background:
-    radial-gradient(46% 62% at 18% 62%, color-mix(in srgb, var(--sky-blue) 42%, transparent) 0%, transparent 72%),
-    radial-gradient(38% 54% at 38% 40%, color-mix(in srgb, var(--sky-blue) 30%, transparent) 0%, transparent 70%),
-    radial-gradient(52% 60% at 62% 66%, color-mix(in srgb, var(--light-yellow) 46%, transparent) 0%, transparent 74%),
-    radial-gradient(34% 48% at 82% 44%, color-mix(in srgb, var(--sky-blue) 26%, transparent) 0%, transparent 70%),
-    radial-gradient(30% 40% at 50% 78%, color-mix(in srgb, var(--yellow) 18%, transparent) 0%, transparent 72%);
+    radial-gradient(46% 62% at 18% 62%, color-mix(in srgb, var(--cloud-tint) 62%, transparent) 0%, transparent 72%),
+    radial-gradient(38% 54% at 38% 40%, color-mix(in srgb, var(--cloud-tint) 48%, transparent) 0%, transparent 70%),
+    radial-gradient(52% 60% at 62% 66%, color-mix(in srgb, var(--sky-3) 52%, transparent) 0%, transparent 74%),
+    radial-gradient(34% 48% at 82% 44%, color-mix(in srgb, var(--sky-2) 40%, transparent) 0%, transparent 70%),
+    radial-gradient(30% 40% at 50% 78%, color-mix(in srgb, var(--sky-1) 30%, transparent) 0%, transparent 72%);
   filter: blur(2.5vw);
   will-change: transform;
   /* Awan = lapisan terdekat, jadi bergerak paling cepat: `--cloud-y` negatif
@@ -2201,13 +2230,9 @@
   transform: translate3d(0, var(--peak-r, 0px), 0);
 }
 
-/* Langit. Diukur dari acuan `ref-12-100.png` per 40px (rata-rata kotak 20x20):
-     y   0  rgb(202,225,239)  biru pucat
-     y 200  rgb(197,224,240)
-     y 360  rgb(246,244,238)  kertas/kabut, bukan biru lagi
-     y 640  rgb(244,240,235)
-   Jadi gradasinya biru -> kertas dalam satu layar, bukan biru rata. Tanpa
-   elemen ini, "langit" yang terlihat adalah latar section di atasnya. */
+/* Sky slot. Transparent on purpose: the visible sky is the fixed WebGL plane
+   behind it (see src/three/cloudShaders.ts), so this element must not paint a
+   second gradient on top. */
 .ground__sky {
   position: absolute;
   inset: 0;

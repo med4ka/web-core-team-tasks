@@ -1,10 +1,10 @@
-// Cloud sprite shaders — port verbatim dari sumber acuan (aVariation / treatment,
-// posterisasi luminansi, halftone titik PUTIH, wipe reveal). Disederhanakan:
-// uniform ground/load tetap ada dengan nilai netral supaya logika tidak berubah.
+// Cloud sprite shaders: port of the reference source (aVariation / treatment,
+// luminance posterisation, WHITE halftone dots, wipe reveal). Simplified: the
+// ground/load uniforms stay with neutral values so the logic is unchanged.
 // -----------------------------------------------------------------------------
 
-// Sky plane — port verbatim dari sumber acuan (gradien krem→kuning→biru,
-// semburat oranye di horizon, ungu tipis yang naik bersama progres scroll).
+// Sky plane. The five stops of the sunset palette (src/sky.ts) arrive as
+// uniforms, so the palette has one source of truth.
 export const skyVertexShader = /* glsl */ `
   varying vec2 vUv;
 
@@ -17,7 +17,11 @@ export const skyVertexShader = /* glsl */ `
 export const skyFragmentShader = /* glsl */ `
   precision highp float;
 
-  uniform float uTime;
+  uniform vec3 uSky0; // 0%   top
+  uniform vec3 uSky1; // 30%
+  uniform vec3 uSky2; // 60%
+  uniform vec3 uSky3; // 85%
+  uniform vec3 uSky4; // 100% bottom
   uniform float uProgress;
   uniform float uClosingAt;
   varying vec2 vUv;
@@ -26,42 +30,25 @@ export const skyFragmentShader = /* glsl */ `
     return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453123);
   }
 
+  // The plane overfills the viewport, so the visible slice of vUv.y is
+  // ~0.20 (bottom) to ~0.80 (top). Map that window onto the 0..1 ramp.
+  vec3 skyRamp(float t) {
+    vec3 color = mix(uSky0, uSky1, smoothstep(0.00, 0.30, t));
+    color = mix(color, uSky2, smoothstep(0.30, 0.60, t));
+    color = mix(color, uSky3, smoothstep(0.60, 0.85, t));
+    color = mix(color, uSky4, smoothstep(0.85, 1.00, t));
+    return color;
+  }
+
   void main() {
-    vec3 cream = vec3(0.980, 0.961, 0.933);
-    vec3 lightYellow = vec3(0.917, 0.925, 0.855);
-    vec3 skyPale = vec3(0.815, 0.922, 0.969);
-    vec3 skyBlue = vec3(0.365, 0.706, 0.902);
-    vec3 purple = vec3(0.608, 0.200, 0.561);
-    vec3 orange = vec3(0.965, 0.435, 0.000);
+    float t = clamp((0.80 - vUv.y) / 0.60, 0.0, 1.0);
 
-    float lowerSky = smoothstep(0.02, 0.52, vUv.y);
-    float upperSky = smoothstep(0.48, 1.0, vUv.y);
-    vec3 baseSky = mix(lightYellow, skyPale, lowerSky);
-    baseSky = mix(baseSky, skyBlue, upperSky * 0.82);
-
-    float daylight = 1.0 - length(vUv - vec2(0.58, 0.64));
-    baseSky = mix(baseSky, cream, smoothstep(0.2, 0.94, daylight) * 0.12);
-
-    float horizon = exp(-pow((vUv.y - 0.15) * 4.8, 2.0));
-    baseSky = mix(baseSky, orange, horizon * 0.065);
-    baseSky = mix(baseSky, purple, (1.0 - vUv.y) * 0.025);
-
-    // Warm cream altitude band in the mid-to-lower essay before closing.
-    vec3 warmCreamTop = vec3(0.840, 0.895, 0.890);
-    vec3 warmCreamMid = vec3(0.890, 0.894, 0.792); // rgb(227, 228, 202)
-    vec3 warmCreamBot = vec3(0.929, 0.929, 0.886); // rgb(237, 237, 226)
-    vec3 warmBand = mix(warmCreamBot, warmCreamMid, smoothstep(0.15, 0.50, vUv.y));
-    warmBand = mix(warmBand, warmCreamTop, smoothstep(0.50, 0.90, vUv.y));
-
-    // Closing sky blue: eases in over >= ~3500px before .closing starts.
-    vec3 closingBlueTop = vec3(0.588, 0.788, 0.922); // rgb(150, 201, 235)
-    vec3 closingBlueBot = vec3(0.635, 0.816, 0.929); // rgb(162, 208, 237)
-    vec3 closingSky = mix(closingBlueBot, closingBlueTop, smoothstep(0.20, 0.60, vUv.y));
-
-    // Footer sky: eases from rgb(150,201,235) to rgb(197,223,240) toward .ground.
-    vec3 footerBlue = vec3(0.773, 0.875, 0.941); // rgb(197, 223, 240)
-    vec3 footerWarm = vec3(0.929, 0.929, 0.886); // rgb(237, 237, 226)
-    vec3 footerSky = mix(footerWarm, footerBlue, smoothstep(0.20, 0.45, vUv.y));
+    // Scroll phases kept from the reference shader; each variant stays inside
+    // the palette so the sky only shifts warmer/lighter as the essay descends.
+    vec3 baseSky = skyRamp(t);
+    vec3 warmBand = mix(baseSky, uSky4, 0.12);
+    vec3 closingSky = mix(baseSky, uSky1, 0.10);
+    vec3 footerSky = mix(baseSky, uSky4, 0.28);
 
     float closingAt = max(uClosingAt, 0.76);
     float warmMix = smoothstep(0.28, 0.74, uProgress);
@@ -105,6 +92,7 @@ export const cloudFragmentShader = /* glsl */ `
 
   uniform sampler2D uTexture;
   uniform vec3 uTint;
+  uniform vec3 uShade;
   uniform float uOpacity;
   uniform float uDotStrength;
   uniform float uDotSize;
@@ -151,8 +139,8 @@ export const cloudFragmentShader = /* glsl */ `
 
     float posterized = floor(clamp(luminance, 0.0, 1.0) * 5.0 + 0.5) / 5.0;
     float vaporLight = smoothstep(0.02, 0.96, posterized);
-    vec3 normalized = mix(vec3(0.76, 0.83, 0.88), vec3(1.0), vaporLight);
-    normalized = mix(normalized, uTint, 0.04 + vVariation.y * 0.055);
+    vec3 normalized = mix(uShade, vec3(1.0), vaporLight);
+    normalized = mix(normalized, uTint, 0.06 + vVariation.y * 0.09);
     normalized = mix(normalized, vec3(1.0), 0.10 + vVariation.z * 0.10);
     float treatment = max(vTreatment, uTreatmentFloor);
     normalized = mix(normalized, vec3(1.0), treatment * 0.18);
@@ -166,7 +154,7 @@ export const cloudFragmentShader = /* glsl */ `
       dotRadius + 0.7,
       length(dotCell)
     );
-    vec3 dotInk = mix(normalized * 0.58, vec3(0.92), treatment);
+    vec3 dotInk = mix(normalized * 0.58, uTint, treatment);
     float dotMask = dotShape * uDotStrength * smoothstep(0.18, 0.45, sampleColor.a);
     normalized = mix(normalized, dotInk, dotMask);
     alpha *= mix(0.86, 1.0, dotMask * 0.5);

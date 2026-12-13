@@ -118,7 +118,9 @@ export function startStoryDriver() {
     put("--masthead-scroll-exit", cueExit.toFixed(4));
 
     put("--elevation-track-load", track.toFixed(4));
-    put("--elevation-label-opacity", (0.58 * labelIn).toFixed(4));
+    // Full opacity: solid ink at 58% measured 2.53:1 on the darkest sky stop.
+    // Solid ink needs the label at 1.0 to clear 4.5:1 (4.60 on #6b7db3).
+    put("--elevation-label-opacity", labelIn.toFixed(4));
     put("--elevation-value-opacity", valueIn.toFixed(4));
     put("--elevation-value-blur", `${((1 - valueIn) * 7).toFixed(2)}px`);
 

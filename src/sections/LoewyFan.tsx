@@ -1,8 +1,8 @@
-// Fan artefak Loewy/MAYA — DOM (bukan kanvas). 6 kartu halftone diposisikan
-// per frame dari rect `.loewy-maya__portrait`; rumus dari acuan (`j`) tapi
-// diturunkan ke px DOM.
+// Portrait fan, DOM-based. Six halftone cards are positioned per frame from
+// the `.loewy-maya__portrait` rect; the formula is converted from vh to DOM px.
 
 import { useEffect, useRef } from "react";
+import { mayaSticky } from "../content/essay";
 
 type Item = {
   art: string;
@@ -78,7 +78,7 @@ export function LoewyFan() {
   }, []);
 
   return (
-    <div className="loewy-maya__portrait" data-loewy-canvas="true" aria-hidden="true" ref={host}>
+    <div className="loewy-maya__portrait" data-loewy-canvas="true" ref={host}>
       {ITEMS.map((it, i) => (
         <span
           key={i}
@@ -98,6 +98,11 @@ export function LoewyFan() {
           />
         </span>
       ))}
+      <p className="loewy-maya__caption">
+        {mayaSticky.caption}
+        <br />
+        Ilustrasi.
+      </p>
     </div>
   );
 }

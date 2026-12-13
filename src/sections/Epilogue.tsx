@@ -13,14 +13,14 @@ import { cardArt } from "../lib/cards";
 import { LoewyFan } from "./LoewyFan";
 
 /* ------------------------------------------------------------------ */
-/* MAYA intro                                                          */
+/* Principle intro                                                     */
 /* ------------------------------------------------------------------ */
 
 export function Maya() {
   return (
     <section
       className="article-block article-block--continued article-block--maya"
-      aria-label="MAYA"
+      aria-label="Prinsip Habibie"
     >
       <span className="type-label article-block__label">{maya.label}</span>
       <ScrollReveal as="h2" className="article-block__heading">
@@ -38,21 +38,21 @@ export function Maya() {
 }
 
 /* ------------------------------------------------------------------ */
-/* MAYA sticky quote                                                   */
+/* Principle sticky quote                                              */
 /* ------------------------------------------------------------------ */
 
 export function MayaSticky() {
   return (
-    <section className="loewy-maya" aria-label="Prinsip MAYA">
+    <section className="loewy-maya" aria-label="Prinsip Habibie">
       <div className="loewy-maya__inner">
         <div className="loewy-maya__copy">
           <span className="loewy-maya__label">{mayaSticky.label}</span>
           <h2 className="loewy-maya__heading">
-            <span>MAYA: semaju</span>
+            <span>Mulai dari</span>
             <span>
-              mungkin, <em>masih</em>
+              <em>akhir</em>, selesai
             </span>
-            <span>diterima.</span>
+            <span>di awal.</span>
           </h2>
           <p className="loewy-maya__dek">{mayaSticky.dek}</p>
         </div>
@@ -253,14 +253,14 @@ export function Spectrum() {
 }
 
 /* ------------------------------------------------------------------ */
-/* After MAYA                                                          */
+/* After the principle                                                 */
 /* ------------------------------------------------------------------ */
 
 export function AfterMaya() {
   return (
     <section
       className="article-block article-block--continued article-block--after-maya-spectrum"
-      aria-label="Setelah MAYA"
+      aria-label="Setelah prinsip Habibie"
     >
       <div className="article-block__body">
         {afterMaya.map((block, i) => {

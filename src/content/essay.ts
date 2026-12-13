@@ -1,7 +1,4 @@
-// -----------------------------------------------------------------------------
-// SEMUA TEKS DI SINI. Ganti isi file ini untuk menjadikannya esai milikmu —
-// struktur & mekanik tidak perlu disentuh.
-// -----------------------------------------------------------------------------
+// Adapted from the client code of the Applied Imagination website (Pete Sena / The Resonance). See README, Credits.
 
 export const meta = {
   brand: "ELEVATION",
@@ -118,19 +115,20 @@ export const promptSplit = {
 
 export const maya = {
   label: "03 / Perubahan perilaku",
-  heading: "MAYA. Kerangka desainer untuk inovasi.",
+  heading: "Mulai dari akhir, selesai di awal.",
   paragraphs: [
     "Masalah terbesar inisiatif baru jarang soal keberanian. Perubahannya terlalu jauh di tepi untuk diterima orang lain.",
-    "Prinsip yang saya pinjam dari Raymond Loewy, desainer Amerika: MAYA, most advanced yet acceptable. Semaju mungkin, tapi masih bisa diterima.",
+    "Prinsip yang saya pinjam dari B.J. Habibie, insinyur pesawat: mulai dari akhir, selesai di awal. Hasil akhirnya dibayangkan dulu, dasarnya ditelusuri kemudian.",
     "Ada dua cara gagal. Terlalu akrab, dan orang tidak melihat alasan untuk berpindah. Terlalu radikal, dan orang tidak melihat dirinya di dalamnya.",
   ],
 };
 
 export const mayaSticky = {
-  label: "Prinsip MAYA",
-  quote: "MAYA: semaju mungkin, masih bisa diterima.",
-  dek: "Dorong orang maju tanpa kehilangan mereka. Kerangka Raymond Loewy untuk inovasi yang tidak membuat orang kabur.",
-  caption: "most advanced yet acceptable",
+  label: "PRINSIP HABIBIE",
+  quote: "Mulai dari akhir, selesai di awal.",
+  dek: "Bayangkan hasil akhirnya dulu, lalu telusuri mundur sampai dasarnya. Cara B.J. Habibie menguasai teknologi.",
+  caption:
+    "B.J. Habibie (1936–2019), insinyur pesawat terbang dan Presiden RI ke-3.",
 };
 
 export const spectrum = {
@@ -146,7 +144,7 @@ export type AfterMayaBlock =
 export const afterMaya: AfterMayaBlock[] = [
   { kind: "p", text: "Dan kalau dipikir-pikir, kita hanya bisa mendorong pasar sejauh kita bisa membayangkan bentuk barunya. Sisanya cuma variasi dari hal yang sudah ada." },
   { kind: "p", text: "Mungkin itu sebabnya antarmuka chat jadi cara utama kita berbicara dengan AI sekarang: bentuknya sudah kita kenal, isinya yang baru. Kita tidak perlu belajar ulang cara bertanya." },
-  { kind: "p", text: "Bicara soal MAYA, most advanced yet acceptable. Saat ChatGPT muncul, ia membawa sesuatu yang akrab (kotak percakapan) lalu satu hal yang belum pernah ada: jawaban yang disusun mesin, langsung di depan mata." },
+  { kind: "p", text: "Bicara soal prinsip Habibie. Saat ChatGPT muncul, ia membawa sesuatu yang akrab (kotak percakapan) lalu satu hal yang belum pernah ada: jawaban yang disusun mesin, langsung di depan mata." },
   { kind: "p", text: "Yang baru itu tinggal di latar belakang. Yang kita sentuh tetap sesuatu yang kita pahami. Dan justru karena itu ia diterima jutaan orang dalam hitungan minggu." },
   { kind: "p", text: "Jadi yang harus kita pikirkan sekarang: seberapa jauh kita berani mendorong bentuk kerja tanpa membuat orang melepaskan dirinya." },
 

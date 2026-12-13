@@ -13,7 +13,7 @@ import { PaperStage } from "./PaperStage";
 import { Goose } from "./Goose";
 import { flight } from "../scroll/flight";
 import { story } from "../scroll/story";
-
+import { CLOUD_SHADE, CLOUD_TINT, SKY_CLEAR, SKY_STOPS, hexToRgb01 } from "../sky";
 type CloudDatum = {
   x: number;
   y: number;
@@ -25,9 +25,6 @@ type CloudDatum = {
 };
 
 type Band = "background" | "foreground";
-
-/** Warna langit acuan digeser sedikit ke palet "Dusk" (lebih sejuk). */
-export const SKY_CLEAR = "#8fb3c8";
 
 /**
  * Generator acuan: deret awan tersebar di sumbu Y sepanjang band, dengan
@@ -129,7 +126,8 @@ function CloudField({ data, texture, band }: FieldProps) {
         depthTest: true,
         uniforms: {
           uTexture: { value: texture },
-          uTint: { value: new THREE.Color(SKY_CLEAR) },
+          uTint: { value: new THREE.Color(CLOUD_TINT) },
+          uShade: { value: new THREE.Color(CLOUD_SHADE) },
           uOpacity: { value: fg ? 0.82 : 0.66 },
           uDotStrength: { value: fg ? 0.88 : 0.44 },
           uDotSize: { value: fg ? 8 : 5 },
@@ -187,20 +185,23 @@ function CloudField({ data, texture, band }: FieldProps) {
   );
 }
 
-/** Plane gradien langit raksasa di belakang semua awan (ikut kamera di Y). */
+/** Giant sky gradient plane behind every cloud (follows the camera on Y). */
 function SkyPlane() {
   const meshRef = useRef<THREE.Mesh>(null);
   const uniforms = useMemo(
     () => ({
-      uTime: { value: 0 },
+      uSky0: { value: new THREE.Vector3(...hexToRgb01(SKY_STOPS[0].hex)) },
+      uSky1: { value: new THREE.Vector3(...hexToRgb01(SKY_STOPS[1].hex)) },
+      uSky2: { value: new THREE.Vector3(...hexToRgb01(SKY_STOPS[2].hex)) },
+      uSky3: { value: new THREE.Vector3(...hexToRgb01(SKY_STOPS[3].hex)) },
+      uSky4: { value: new THREE.Vector3(...hexToRgb01(SKY_STOPS[4].hex)) },
       uProgress: { value: 0 },
       uClosingAt: { value: 0.949 },
     }),
     [],
   );
-  useFrame(({ clock, camera }) => {
+  useFrame(({ camera }) => {
     if (meshRef.current) meshRef.current.position.y = camera.position.y;
-    uniforms.uTime.value = clock.elapsedTime;
     uniforms.uProgress.value = flight.progress;
     uniforms.uClosingAt.value = flight.closingAt;
   });

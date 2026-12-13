@@ -8,8 +8,8 @@
   --neutral-100: #faf7f0; /* paper */
   --neutral-200: #efe9de; /* surface */
   --neutral-300: #d8d0c4; /* border */
-  --neutral-400: #4b4844; /* ink muted */
-  --neutral-500: #1f2322; /* ink */
+  --neutral-400: #121615; /* ink muted (4.5:1 on the darkest sky stop) */
+  --neutral-500: #101413; /* ink (4.6:1 on the darkest sky stop) */
 
   /* ---- brand hues ----------------------------------------------------- */
   --red: #e0503a;
@@ -17,7 +17,7 @@
   --purple: #7b3f8f;
   --yellow: #f2b02e;
   --light-yellow: #f8ecc0;
-  --sky-blue: #8fb3c8;
+  --cool-blue: #8fb3c8;
   --olive: #4e5533; /* punggung gunung dasar halaman (acuan ref-12 ≈ #4b4a2e) */
 
   /* ---- semantic ------------------------------------------------------- */
@@ -29,8 +29,21 @@
   --accent: var(--red);
 
   /* ---- sky ------------------------------------------------------------ */
-  --sky-top: var(--sky-blue);
-  --sky-bottom: var(--light-yellow);
+  /* Mirrors SKY_STOPS in src/sky.ts; CSS cannot import TS, so keep both in
+     sync. Stops run top (0%) to bottom (100%) of the viewport. */
+  --sky-0: #6b7db3;
+  --sky-1: #c48fa8;
+  --sky-2: #f2a06a;
+  --sky-3: #f7c48b;
+  --sky-4: #fbe6c8;
+  --cloud-tint: #fff1e0;
+  --sky-top: var(--sky-0);
+  --sky-bottom: var(--sky-4);
+
+  /* Portrait outline. Yellow measured 1.1-2.1:1 against the sunset stops, so
+     the ring moves to cream. Note: cream only reaches 3:1 against --sky-0;
+     use var(--ink) if the ring must pass on every stop. */
+  --portrait-ring: #fff3d6;
 
   /* ---- type families -------------------------------------------------- */
   --font-heading: "Fraunces", "Iowan Old Style", Georgia, serif;

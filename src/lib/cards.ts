@@ -1,4 +1,4 @@
-/* Procedural spawn cards for the MAYA spectrum (no binary assets).
+/* Procedural spawn cards for the spectrum (no binary assets).
    Each entry renders as a data-URI SVG and is also reused as the halftone
    mask, so every shape is flat and alpha-tight. */
 
